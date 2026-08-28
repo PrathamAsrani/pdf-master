@@ -1,0 +1,32 @@
+=== APP NAME (30) ===
+PDF Master
+
+=== SHORT DESCRIPTION (80) ===
+Turn photos into a PDF. Free, no ads, nothing leaves your phone.
+
+=== FULL DESCRIPTION (4000) ===
+PDF Master does two things and does them fast: it turns your photos into a PDF, and it opens PDFs for reading.
+
+MAKE A PDF FROM PHOTOS
+• Shoot pages with the camera or pick images already on your device
+• Adjust the four corners of every page by hand, so a photo taken at an angle comes out square
+• Drag pages into any order, remove one, or add more at any time
+• Page numbers in the app are arranging guides — they are never printed into the file you export
+• Choose A4, Letter or the photo's original shape, and pick a quality
+
+READ ANY PDF
+• Opens instantly, swipe from page to page
+• Tap once to clear the screen and read the page on its own
+• Jump to any page from a grid
+• Picks up where you left off
+
+WHAT IT DOES NOT DO
+• No ads. Nothing blinks, nothing interrupts.
+• No account. Nothing to sign up for.
+• No uploads. The app has no internet permission at all, so your documents cannot leave the device even by mistake.
+• No tracking, no analytics.
+• No photo library scanning — the app only ever sees the images you hand it.
+
+Everything works in airplane mode, because none of it needs a network.
+
+Free, with no watermark.

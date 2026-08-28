@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="reader_back">Back</string>
+    <string name="reader_page_of">%1$d / %2$d</string>
+    <string name="reader_previous">Previous page</string>
+    <string name="reader_next">Next page</string>
+    <string name="reader_pages">Pages</string>
+    <string name="reader_jump_title">Jump to page</string>
+    <string name="reader_page_label">Page %1$d</string>
+    <string name="reader_unavailable">This file could not be opened. It may have been moved or deleted.</string>
+    <string name="reader_close">Close</string>
+</resources>

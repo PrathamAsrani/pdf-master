@@ -1,0 +1,23 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="base.css">
+  <title>PDF Master — store icon 512</title>
+  <style>
+    body { width: 512px; height: 512px; background: #2b3f7d; }
+    /* Play wants the 512 icon full-bleed: the tile is the artwork, and the
+       launcher mask rounds it on the device. */
+    .mark { width: 512px; height: 512px; font-size: 512px; }
+    .mark .tile { border-radius: 0; }
+  </style>
+</head>
+<body>
+  <div class="mark">
+    <div class="tile"></div>
+    <div class="page amber"></div>
+    <div class="page paper"></div>
+    <div class="page fold"></div>
+  </div>
+</body>
+</html>

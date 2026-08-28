@@ -1,0 +1,76 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="base.css">
+  <title>PDF Master — feature graphic 1024x500</title>
+  <style>
+    body { width: 1024px; height: 500px; }
+    .graphic {
+      width: 1024px; height: 500px;
+      background: var(--accent-900);
+      color: var(--bg);
+      display: flex; align-items: center;
+      padding: 0 68px;
+      overflow: hidden;
+    }
+    .copy { max-width: 470px; }
+    .lockup { display: flex; align-items: center; gap: 12px; margin-bottom: 26px; }
+    .lockup .mark { width: 48px; height: 48px; font-size: 48px; }
+    h1 {
+      font: 700 64px/0.94 var(--heading);
+      text-transform: uppercase;
+      letter-spacing: -0.02em;
+    }
+    .sub {
+      margin-top: 18px;
+      font: 400 17px/1.45 var(--body);
+      color: var(--accent-200);
+      max-width: 420px;
+    }
+    .tags { margin-top: 24px; display: flex; gap: 8px; }
+    .tag {
+      padding: 9px 15px;
+      font: 600 14px var(--heading);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .tag.solid { background: var(--accent); }
+    .tag.outline { border: 1px solid var(--accent-400); }
+    .shots { margin-left: auto; display: flex; gap: 26px; align-items: center; }
+    .phone {
+      width: 176px; height: 392px;
+      border: 5px solid var(--accent);
+      overflow: hidden;
+      background: var(--bg);
+    }
+    .phone img { width: 100%; height: 100%; object-fit: cover; object-position: top center; }
+  </style>
+</head>
+<body>
+  <div class="graphic">
+    <div class="copy">
+      <div class="lockup">
+        <div class="mark fanned">
+          <div class="page back"></div>
+          <div class="page amber"></div>
+          <div class="page paper"></div>
+          <div class="page fold"></div>
+        </div>
+        <div class="wordmark">PDF Master</div>
+      </div>
+      <h1>Photos in.<br>PDF out.</h1>
+      <div class="sub">Camera or gallery. Crop the corners, drag the order, export. Free.</div>
+      <div class="tags">
+        <div class="tag solid">Free</div>
+        <div class="tag outline">No ads</div>
+        <div class="tag outline">No uploads</div>
+      </div>
+    </div>
+    <div class="shots">
+      <div class="phone"><img src="screens/arrange.png" alt=""></div>
+      <div class="phone"><img src="screens/crop.png" alt=""></div>
+    </div>
+  </div>
+</body>
+</html>

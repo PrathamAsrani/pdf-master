@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The mark: an amber page and a paper page stacked, the front one with its
+     top-right corner turned down. Sized to the 66dp adaptive safe zone so no
+     launcher mask can clip the fold. The ink-blue tile is the background layer
+     (see mipmap-anydpi-v26/ic_launcher.xml). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Scaled to the adaptive safe circle so a round mask cannot clip a corner. -->
+    <group android:pivotX="54" android:pivotY="54" android:scaleX="0.85" android:scaleY="0.85">
+
+    <!-- Amber page, tipped 6° the other way, peeking out behind. -->
+    <group android:pivotX="59.9" android:pivotY="61.3" android:rotation="6">
+        <path
+            android:fillColor="#F0A323"
+            android:pathData="M43.1,43.1 L76.7,43.1 A6.8,6.8 0 0 1 83.5,49.9 L83.5,72.7 A6.8,6.8 0 0 1 76.7,79.5 L43.1,79.5 A6.8,6.8 0 0 1 36.3,72.7 L36.3,49.9 A6.8,6.8 0 0 1 43.1,43.1 Z" />
+    </group>
+
+    <!-- Paper page with the turned-down corner: cut at 68% across, 26% down. -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M31.5,24.5 L57.7,24.5 L74.2,41.5 L74.2,72.5 A6.8,6.8 0 0 1 67.4,79.3 L31.5,79.3 A6.8,6.8 0 0 1 24.7,72.5 L24.7,31.3 A6.8,6.8 0 0 1 31.5,24.5 Z" />
+
+    <!-- The underside of the fold. -->
+    <path
+        android:fillColor="#CFD6E8"
+        android:pathData="M57.7,24.5 L74.2,41.5 L57.7,41.5 Z" />
+    </group>
+</vector>

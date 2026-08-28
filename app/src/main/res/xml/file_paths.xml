@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Only the share staging folder is ever exposed, and only for the share
+         the user just started. -->
+    <cache-path name="shared_pdfs" path="share/" />
+</paths>

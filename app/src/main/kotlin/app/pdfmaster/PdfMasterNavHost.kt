@@ -1,0 +1,79 @@
+package app.pdfmaster
+
+import android.net.Uri
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.Modifier
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.rememberNavController
+import app.pdfmaster.core.data.AppContainer
+import app.pdfmaster.core.design.IndustryTheme
+import app.pdfmaster.core.model.AppSettings
+import app.pdfmaster.feature.home.FirstRunRoute
+import app.pdfmaster.feature.home.HomeRoute
+import app.pdfmaster.feature.home.homeGraph
+import app.pdfmaster.feature.reader.ReaderRoute
+import app.pdfmaster.feature.reader.readerGraph
+import app.pdfmaster.feature.scan.ScanGraphRoute
+import app.pdfmaster.feature.scan.scanGraph
+import kotlinx.coroutines.launch
+
+/**
+ * The only place the three feature graphs meet. Each one is handed the object
+ * graph and the callbacks it needs; none of them knows the others exist.
+ */
+@Composable
+fun PdfMasterNavHost(
+    container: AppContainer,
+    settings: AppSettings,
+    versionName: String,
+    incomingPdf: Uri?,
+    onIncomingHandled: () -> Unit,
+) {
+    val navController = rememberNavController()
+    val scope = rememberCoroutineScope()
+
+    // A PDF opened from another app goes straight to the reader.
+    LaunchedEffect(incomingPdf) {
+        val uri = incomingPdf ?: return@LaunchedEffect
+        onIncomingHandled()
+        scope.launch {
+            container.documents.importExternal(uri)?.let { document ->
+                navController.navigate(ReaderRoute(document.id))
+            }
+        }
+    }
+
+    NavHost(
+        navController = navController,
+        startDestination = if (settings.firstRunComplete) HomeRoute else FirstRunRoute,
+        modifier = Modifier
+            .fillMaxSize()
+            .background(IndustryTheme.colors.bg),
+    ) {
+        homeGraph(
+            container = container,
+            navController = navController,
+            versionName = versionName,
+            onOpenDocument = { id -> navController.navigate(ReaderRoute(id)) },
+            onStartScan = { navController.navigate(ScanGraphRoute) },
+        )
+
+        readerGraph(
+            container = container,
+            navController = navController,
+        )
+
+        scanGraph(
+            container = container,
+            navController = navController,
+            onOpenDocument = { id -> navController.navigate(ReaderRoute(id)) },
+            onFinished = {
+                navController.popBackStack(route = ScanGraphRoute, inclusive = true)
+            },
+        )
+    }
+}

@@ -1,0 +1,109 @@
+/* Industry tokens, verbatim from the design bundle's industry.css.
+   These pages are rendered to PNG by render.sh — never hand-edit the output. */
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow_regular.ttf") format("truetype");
+  font-weight: 400;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow_medium.ttf") format("truetype");
+  font-weight: 500;
+}
+@font-face {
+  font-family: "Barlow";
+  src: url("fonts/barlow_bold.ttf") format("truetype");
+  font-weight: 700;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("fonts/barlow_condensed_semibold.ttf") format("truetype");
+  font-weight: 600;
+}
+@font-face {
+  font-family: "Barlow Condensed";
+  src: url("fonts/barlow_condensed_bold.ttf") format("truetype");
+  font-weight: 700;
+}
+
+:root {
+  --bg: #f2f2f3;
+  --surface: #e9e9ea;
+  --text: #1d1f20;
+  --accent: #5980a6;
+  --divider: rgba(29, 31, 32, 0.16);
+  --accent-100: #eef6ff;
+  --accent-200: #d6ebff;
+  --accent-300: #b5d9fd;
+  --accent-400: #94bce3;
+  --accent-700: #416180;
+  --accent-800: #2c455d;
+  --accent-900: #1d2d3d;
+  --neutral-200: #e7e7ea;
+  --neutral-400: #b7b7ba;
+  --neutral-700: #5d5d60;
+  --heading: "Barlow Condensed", sans-serif;
+  --body: "Barlow", sans-serif;
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { background: var(--bg); }
+
+/* The mark: three pages stacked and fanned, the front one with its top-right
+   corner turned down. Ink blue and amber from the handoff's logo sheet — the
+   one place in the brand that uses them. Sizes scale with font-size on .mark. */
+.mark { position: relative; }
+
+.mark .page {
+  position: absolute;
+  border-radius: 0.0625em;
+}
+.mark .tile {
+  position: absolute;
+  inset: 0;
+  background: #2b3f7d;
+  border-radius: 0.23em;
+}
+.mark .amber {
+  left: 27.1%; top: 22.9%; width: 47.9%; height: 60.4%;
+  background: #f0a323;
+  transform: rotate(6deg);
+}
+.mark .paper {
+  left: 20.8%; top: 18.75%; width: 47.9%; height: 60.4%;
+  background: #fff;
+  clip-path: polygon(0 0, 68% 0, 100% 26%, 100% 100%, 0 100%);
+}
+.mark .fold {
+  left: 53.4%; top: 18.75%; width: 15.3%; height: 15.7%;
+  background: #cfd6e8;
+  clip-path: polygon(0 0, 100% 100%, 0 100%);
+  border-radius: 0;
+}
+
+/* The loose fan, for dark grounds where a tile would disappear. */
+.mark.fanned .back {
+  left: 15.6%; top: 11.5%; width: 71.9%; height: 83.6%;
+  background: #2b3f7d;
+  border-radius: 0.094em;
+  transform: rotate(-9deg);
+}
+.mark.fanned .amber {
+  left: 21.9%; top: 7.7%; width: 71.9%; height: 83.6%;
+  border-radius: 0.094em;
+  transform: rotate(5deg);
+}
+.mark.fanned .paper {
+  left: 13.5%; top: 2.9%; width: 71.9%; height: 83.6%;
+  border-radius: 0.094em;
+}
+.mark.fanned .fold {
+  left: 62.4%; top: 2.9%; width: 23%; height: 21.7%;
+  background: #dcd6cc;
+}
+
+.wordmark {
+  font: 600 19px var(--heading);
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+}

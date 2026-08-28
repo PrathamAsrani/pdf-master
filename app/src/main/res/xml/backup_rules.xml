@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only finished documents and the library index are worth backing up.
+     Listing includes excludes everything else by definition: work-in-progress
+     page images and preferences stay on the device that made them. -->
+<full-backup-content>
+    <include domain="file" path="documents/" />
+    <include domain="file" path="library.json" />
+</full-backup-content>

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 10 Add images -->
+    <string name="add_title">Add images</string>
+    <string name="add_camera">Take photos</string>
+    <string name="add_camera_sub">Camera runs only on this screen</string>
+    <string name="add_gallery">Choose from device</string>
+    <string name="add_gallery_sub">Local storage only — never the cloud</string>
+
+    <!-- 11 Camera permission -->
+    <string name="permission_title">Camera access</string>
+    <string name="permission_body">PDF Master uses the camera only while this screen is open, and the photos stay on this device.</string>
+    <string name="permission_allow">Allow</string>
+    <string name="permission_denied">Camera access is off. You can still add pages from your device.</string>
+    <string name="permission_use_gallery">Choose from device</string>
+
+    <!-- 12 Camera -->
+    <string name="camera_cancel">Cancel</string>
+    <string name="camera_next">Next</string>
+    <string name="camera_shutter">Take photo</string>
+    <string name="camera_flash">Flash</string>
+    <string name="camera_empty">Captured pages land here</string>
+    <string name="camera_count">%1$d captured</string>
+    <string name="camera_unavailable">No camera is available on this device.</string>
+
+    <!-- 14 / 15 Arrange -->
+    <string name="arrange_title">Arrange pages</string>
+    <string name="arrange_sub">Drag to reorder · tap to crop</string>
+    <string name="arrange_count">%1$d pages</string>
+    <string name="arrange_page">Page %1$d</string>
+    <string name="arrange_add_more">Add more</string>
+    <string name="arrange_remove">Remove page %1$d</string>
+    <string name="arrange_note">Page numbers are arranging guides. They are not written into the PDF.</string>
+    <string name="arrange_create">Create PDF</string>
+    <string name="arrange_empty">Add a photo to start. Nothing is uploaded.</string>
+
+    <!-- 16 Crop -->
+    <string name="crop_title">Adjust corners</string>
+    <string name="crop_apply">Apply</string>
+    <string name="crop_hint">Drag the four handles onto the document edges.</string>
+    <string name="crop_reset">Reset</string>
+    <string name="crop_auto">Auto</string>
+    <string name="crop_rotate">Rotate</string>
+
+    <!-- 17 Export -->
+    <string name="export_title">Export options</string>
+    <string name="export_file_name">File name</string>
+    <string name="export_page_size">Page size</string>
+    <string name="export_quality">Quality</string>
+    <string name="export_action">Export</string>
+
+    <!-- 18 Building -->
+    <string name="building_title">Building PDF</string>
+    <string name="building_sub">On this device · %1$d pages</string>
+
+    <!-- 19 Done -->
+    <string name="done_meta">%1$d pages · %2$s · saved on this device</string>
+    <string name="done_no_numbers">No page numbers in the file</string>
+    <string name="done_open">Open</string>
+    <string name="done_share">Share</string>
+    <string name="done_done">Done</string>
+    <string name="export_failed">The PDF could not be created. %1$s</string>
+
+    <string name="cancel">Cancel</string>
+    <string name="back">Back</string>
+</resources>

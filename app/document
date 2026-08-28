@@ -1,0 +1,30 @@
+1. Bump the version in PDFMaster/app/build.gradle.kts:19-20:
+
+  versionCode = 2        // must increase every upload; Play rejects a repeat
+  versionName = "1.0.1"  // what users see
+
+  2. Build and verify:
+
+  cd /Users/macbook/pdf/PDFMaster
+  ./gradlew test :app:bundleRelease
+
+  3. Upload to Internal testing first — Test and release → Testing → Internal testing → Create new release → drop in the new app-release.aab → release notes → Save and publish. Live
+  in minutes, no review.
+
+  4. Install and confirm the fix on your actual phone — the emulator can't reproduce your bug, so your device is the only real test.
+  5. Promote to Closed testing once it's confirmed: on the internal release row, Promote release → Closed testing. Same bundle, no rebuild.
+
+
+
+
+2 (1.0.1)
+
+  Release notes — since this build has no code changes, keep it honest for your own records:
+
+  <en-US>
+  Version bump. No functional changes.
+  </en-US>
+
+
+
+

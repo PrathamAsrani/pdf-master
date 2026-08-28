@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Industry tokens for the app window. -->
+    <color name="ground">#F2F2F3</color>
+    <color name="steel">#5980A6</color>
+    <color name="deep_steel">#1D2D3D</color>
+
+    <!-- Mark palette, from the handoff's logo sheet. The launcher tile is the
+         ink blue the stacked pages sit on. -->
+    <color name="mark_ink_blue">#2B3F7D</color>
+    <color name="mark_amber">#F0A323</color>
+</resources>
