@@ -16,6 +16,15 @@ android {
         versionCode = 4
         versionName = "1.0.3"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+
+        ndk {
+            // The generative runtime ships a 26-46 MB native library per
+            // architecture and only one of them is ever loaded. arm64 is every
+            // Android phone worth shipping to on minSdk 26; x86_64 is kept so
+            // the app still installs on an emulator. Dropping armeabi-v7a and
+            // x86 costs nothing a real device would notice.
+            abiFilters += listOf("arm64-v8a", "x86_64")
+        }
     }
 
     signingConfigs {
@@ -53,6 +62,11 @@ android {
 
     androidResources {
         localeFilters += listOf("en")
+
+        // The model files are memory-mapped through AssetManager.openFd, which
+        // refuses a compressed entry. This has to live in the app module: the
+        // same setting in a library is ignored, because packaging happens here.
+        noCompress += listOf("tflite", "traineddata", "litertlm")
     }
 
     buildFeatures {
@@ -71,6 +85,7 @@ dependencies {
     implementation(project(":core:design"))
     implementation(project(":core:data"))
     implementation(project(":core:pdf"))
+    implementation(project(":core:ai"))
     implementation(project(":feature:home"))
     implementation(project(":feature:reader"))
     implementation(project(":feature:scan"))

@@ -9,4 +9,17 @@
     <string name="reader_page_label">Page %1$d</string>
     <string name="reader_unavailable">This file could not be opened. It may have been moved or deleted.</string>
     <string name="reader_close">Close</string>
+
+    <!-- Ask this document -->
+    <string name="ask_open">Ask about this document</string>
+    <string name="ask_title">Ask this document</string>
+    <string name="ask_send">Send</string>
+    <string name="ask_hint">Ask about what is on these pages</string>
+    <string name="ask_reading">Reading page %1$d of %2$d…</string>
+    <string name="ask_reading_start">Reading this document…</string>
+    <string name="ask_scope">Answers come only from this document. Nothing is sent anywhere.</string>
+    <string name="ask_truncated">Only the first %1$d pages were read.</string>
+    <string name="ask_page_citation">Page %1$d</string>
+    <string name="ask_thinking">Working out an answer on this device…</string>
+    <string name="ask_empty">Ask a question about this document.</string>
 </resources>

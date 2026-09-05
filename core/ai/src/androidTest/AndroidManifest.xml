@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:tools="http://schemas.android.com/tools">
+
+    <!--
+      LiteRT-LM declares minSdk 31 against this module's 26. The bench only ever
+      runs on a modern test device, so the floor is overridden here rather than
+      raised for the library. That it needs overriding at all is the finding:
+      shipping this runtime would drop Android 8 through 11.
+    -->
+    <uses-sdk tools:overrideLibrary="com.google.ai.edge.litertlm" />
+</manifest>

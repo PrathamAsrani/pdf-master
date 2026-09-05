@@ -28,11 +28,16 @@ fun NavGraphBuilder.readerGraph(
             },
         )
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val askState by viewModel.askState.collectAsStateWithLifecycle()
 
         ReaderScreen(
             state = state,
+            askState = askState,
             loadPage = viewModel::page,
             onPageSettled = viewModel::onPageSettled,
+            onAskOpened = viewModel::onAskOpened,
+            onAskDismissed = viewModel::onAskDismissed,
+            onAsk = viewModel::ask,
             onBack = { navController.popBackStack() },
         )
     }

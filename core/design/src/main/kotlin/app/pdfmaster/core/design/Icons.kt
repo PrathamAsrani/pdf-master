@@ -192,6 +192,23 @@ object PmIcons {
         }
     }
 
+    /** A speech bubble with a square corner — the ask-this-document affordance. */
+    val MessageSquare: ImageVector by lazy {
+        icon("MessageSquare") {
+            stroke {
+                moveTo(3f, 4f); lineTo(21f, 4f); lineTo(21f, 16f); lineTo(12f, 16f)
+                lineTo(8f, 20f); lineTo(8f, 16f); lineTo(3f, 16f); close()
+            }
+        }
+    }
+
+    val ArrowRight: ImageVector by lazy {
+        icon("ArrowRight") {
+            stroke { moveTo(5f, 12f); lineTo(19f, 12f) }
+            stroke { moveTo(12f, 5f); lineTo(19f, 12f); lineTo(12f, 19f) }
+        }
+    }
+
     val Info: ImageVector by lazy {
         icon("Info") {
             stroke {

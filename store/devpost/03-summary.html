@@ -1,0 +1,28 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="gallery.css">
+<title>Transcript</title>
+<style>
+  .card.transcript { gap: 56px; }
+  .transcript .phone { width: 430px; height: 924px; }
+  .transcript .phone img { object-fit: contain; object-position: top center; background: #16212c; }
+  .marks { display: flex; flex-direction: column; gap: 18px; margin-top: 6px; }
+  .mk { display: flex; gap: 16px; align-items: baseline; font: 400 25px/1.35 var(--body); }
+  .mk .n { font: 600 22px var(--heading); letter-spacing: 0.1em; color: var(--accent-300); flex: 0 0 132px; }
+</style></head><body>
+<div class="card transcript">
+  <div class="copy">
+    <div class="eyebrow">One panel, four questions</div>
+    <h2>Three kinds of<br>answer, never<br>blurred</h2>
+    <div class="marks">
+      <div class="mk"><span class="n">Computed</span><span>"About 1 year 7 months, added up from 2 dated periods on the page."</span></div>
+      <div class="mk"><span class="n">Quoted</span><span>"Tools: Java, Spring Boot, PostgreSQL, MongoDB, Kafka, Redis, Docker…" — with its page number.</span></div>
+      <div class="mk"><span class="n">Generated</span><span>"The PDF appears to be about… RAG pipelines, hybrid vector/keyword search, citation-grounded generation."</span></div>
+    </div>
+    <div class="note">Every question here runs on the phone. The panel says which register each answer is in,
+    so a reader always knows what to trust.</div>
+  </div>
+  <div class="phone"><img src="screens/shot_all.png" alt="Four questions answered"></div>
+</div>
+</body></html>

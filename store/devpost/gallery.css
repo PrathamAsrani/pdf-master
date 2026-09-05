@@ -1,0 +1,90 @@
+/* Devpost gallery cards. 3:2 at 1536x1024, rendered by render-devpost.sh.
+   Industry tokens come from ../base.css — nothing new is invented here. */
+body { width: 1536px; height: 1024px; background: var(--accent-900); }
+
+.card {
+  width: 1536px; height: 1024px;
+  display: flex; align-items: center; gap: 64px;
+  padding: 72px 80px;
+  background: var(--accent-900); color: var(--bg);
+  font-family: var(--body);
+  position: relative; overflow: hidden;
+}
+.card.light { background: var(--bg); color: var(--text); }
+.card.stack { flex-direction: column; align-items: flex-start; justify-content: center; gap: 34px; }
+
+/* Blueprint registration marks, the app's own furniture. */
+.card::before, .card::after {
+  content: "+"; position: absolute; font: 400 30px var(--body);
+  color: rgba(181, 217, 253, 0.34);
+}
+.card::before { top: 26px; left: 32px; }
+.card::after { bottom: 20px; right: 32px; }
+.card.light::before, .card.light::after { color: rgba(29, 31, 32, 0.26); }
+
+.copy { flex: 1; display: flex; flex-direction: column; gap: 22px; min-width: 0; }
+
+.eyebrow {
+  font: 600 24px var(--heading); letter-spacing: 0.16em; text-transform: uppercase;
+  color: var(--accent-300);
+}
+.light .eyebrow { color: var(--accent-700); }
+
+h1 { font: 700 86px/0.94 var(--heading); text-transform: uppercase; letter-spacing: -0.015em; }
+h2 { font: 700 62px/1.0 var(--heading); text-transform: uppercase; letter-spacing: -0.01em; }
+.lede { font: 400 30px/1.42 var(--body); color: var(--accent-200); max-width: 21ch; }
+.light .lede { color: var(--neutral-700); }
+.wide { max-width: 34ch; }
+
+.quote {
+  border-left: 4px solid var(--accent-300);
+  padding-left: 24px;
+  font: 400 27px/1.44 var(--body); color: var(--bg);
+}
+.light .quote { border-color: var(--accent); color: var(--text); }
+.quote b { font-weight: 700; color: var(--accent-300); }
+.light .quote b { color: var(--accent-700); }
+
+.note { font: 500 22px/1.4 var(--body); color: var(--accent-400); }
+.light .note { color: var(--neutral-700); }
+
+/* The phone: a real screenshot in a plain bezel, never a mockup of one. */
+.phone {
+  flex: 0 0 auto; width: 396px; height: 880px;
+  border: 4px solid var(--accent-300); border-radius: 26px;
+  overflow: hidden; background: #000; position: relative;
+}
+.light .phone { border-color: var(--accent-700); }
+.phone img { width: 100%; height: 100%; object-fit: cover; object-position: top center; display: block; }
+.phone.tall img { object-position: center; }
+
+/* Covers the contact line on the CV used for the demo. */
+.redact { position: absolute; left: 0; right: 0; height: 20px; background: #22303f; }
+
+.pair { display: flex; gap: 34px; flex: 0 0 auto; }
+.pair .phone { width: 330px; height: 800px; }
+
+.chips { display: flex; flex-wrap: wrap; gap: 12px; }
+.chip {
+  font: 600 21px var(--heading); letter-spacing: 0.09em; text-transform: uppercase;
+  padding: 8px 15px; border: 2px solid var(--accent-300); color: var(--accent-300);
+}
+.light .chip { border-color: var(--accent-700); color: var(--accent-700); }
+
+.rows { display: flex; flex-direction: column; gap: 0; width: 100%; }
+.row { display: flex; gap: 26px; padding: 22px 0; border-top: 2px solid rgba(181,217,253,0.26); align-items: baseline; }
+.light .row { border-color: rgba(29,31,32,0.18); }
+.row:last-child { border-bottom: 2px solid rgba(181,217,253,0.26); }
+.light .row:last-child { border-color: rgba(29,31,32,0.18); }
+.row .k { font: 600 25px var(--heading); letter-spacing: 0.1em; text-transform: uppercase; color: var(--accent-300); flex: 0 0 300px; }
+.light .row .k { color: var(--accent-700); }
+.row .v { font: 400 27px/1.34 var(--body); flex: 1; }
+
+.flow { display: flex; align-items: center; gap: 18px; flex-wrap: wrap; }
+.step {
+  border: 2px solid var(--accent-300); padding: 18px 22px;
+  font: 600 25px var(--heading); letter-spacing: 0.07em; text-transform: uppercase;
+  color: var(--bg);
+}
+.step.solid { background: var(--accent); border-color: var(--accent); }
+.arrow { font: 400 30px var(--body); color: var(--accent-400); }

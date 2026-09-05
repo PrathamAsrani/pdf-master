@@ -6,6 +6,8 @@ import app.pdfmaster.core.billing.AnonymousAccountRepository
 import app.pdfmaster.core.billing.EntitlementRepository
 import app.pdfmaster.core.billing.FreeForeverEntitlements
 import app.pdfmaster.core.data.AppContainer
+import app.pdfmaster.core.ai.LlmAnswerer
+import app.pdfmaster.core.data.DocumentInsightRepository
 import app.pdfmaster.core.data.DocumentRepository
 import app.pdfmaster.core.data.ExportPdfUseCase
 import app.pdfmaster.core.data.FileStorage
@@ -29,6 +31,10 @@ class PdfMasterApp : Application(), AppContainer {
     override val settings: SettingsRepository by lazy { SettingsRepository(this) }
     override val thumbnails: ThumbnailLoader by lazy { ThumbnailLoader() }
     override val exportPdf: ExportPdfUseCase by lazy { ExportPdfUseCase(storage, documents) }
+    override val insights: DocumentInsightRepository by lazy {
+        DocumentInsightRepository(this, documents)
+    }
+    override val llm: LlmAnswerer by lazy { LlmAnswerer(this) }
 
     // Free for everyone, nobody signed in. Swap these two lines — and nothing
     // else — when the lifetime unlock ships. See "Going paid" in CLAUDE.md.

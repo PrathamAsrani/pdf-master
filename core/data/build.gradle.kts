@@ -20,6 +20,7 @@ android {
 dependencies {
     api(project(":core:model"))
     api(project(":core:pdf"))
+    api(project(":core:ai"))
     api(project(":core:billing"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.preferences)

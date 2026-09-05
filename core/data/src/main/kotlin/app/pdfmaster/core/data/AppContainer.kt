@@ -19,6 +19,12 @@ interface AppContainer {
     val thumbnails: ThumbnailLoader
     val exportPdf: ExportPdfUseCase
 
+    /** On-device reading of an open document, for the ask-this-PDF panel. */
+    val insights: DocumentInsightRepository
+
+    /** The generator, consulted only after the exact answers decline. */
+    val llm: app.pdfmaster.core.ai.LlmAnswerer
+
     /**
      * The monetisation seam. Both are free/anonymous implementations today and
      * are here so the paid tier is an addition later rather than surgery on

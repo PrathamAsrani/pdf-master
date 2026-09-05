@@ -1,0 +1,18 @@
+<!doctype html>
+<html><head><meta charset="utf-8">
+<link rel="stylesheet" href="../base.css">
+<link rel="stylesheet" href="gallery.css">
+<title>Model</title></head><body>
+
+<div class="card light stack">
+  <div class="eyebrow">What is actually running</div>
+  <h2>A 0.5B model, shipped inside the APK</h2>
+  <div class="rows">
+    <div class="row"><div class="k">Model</div><div class="v">Qwen2.5-0.5B-Instruct, int8 — bundled as an asset and unpacked on first use</div></div>
+    <div class="row"><div class="k">Runtime</div><div class="v">MediaPipe LLM Inference 0.10.35, CPU, sampled at topK 40 / temp 0.8 with a fixed seed</div></div>
+    <div class="row"><div class="k">Reading</div><div class="v">Tesseract OCR and a TFLite page classifier, both bundled — the app cannot fetch a model and never tries</div></div>
+    <div class="row"><div class="k">App</div><div class="v">Kotlin, Jetpack Compose, 8 Gradle modules, minSdk 26 · 65 unit tests</div></div>
+  </div>
+  <div class="note">Every byte of intelligence ships in the download. There is no server to go down, and no request to intercept.</div>
+</div>
+</body></html>

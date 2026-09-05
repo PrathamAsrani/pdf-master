@@ -14,6 +14,14 @@
         android:name="android.permission.ACCESS_NETWORK_STATE"
         tools:node="remove" />
 
+    <!-- The on-device generation runtime declares INTERNET for features this
+         app never touches; inference is local. The store listing, the Data
+         safety declaration and screen 01 all rest on this permission being
+         absent, so it is stripped from the merged manifest. -->
+    <uses-permission
+        android:name="android.permission.INTERNET"
+        tools:node="remove" />
+
     <application
         android:name=".PdfMasterApp"
         android:allowBackup="true"

@@ -23,3 +23,14 @@ local.properties
 keystore.properties
 *.jks
 *.keystore
+
+# Bundled LLM weights — 521 MB, over GitHub's 100 MB per-file limit.
+# Ship it in the APK from a local copy; see core/ai LlmAnswerer.MODEL_FILE.
+app/src/main/assets/llm-model.task
+*.task
+
+# Local scratch / tooling
+.claude/
+.claude-*/
+*.hprof
+*.tmp

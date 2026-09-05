@@ -4,6 +4,8 @@ import android.graphics.Bitmap
 import android.util.LruCache
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pdfmaster.core.ai.Answer
+import app.pdfmaster.core.ai.DocumentQa
 import app.pdfmaster.core.data.AppContainer
 import app.pdfmaster.core.model.PdfFile
 import app.pdfmaster.core.pdf.PdfPageRenderer
@@ -37,6 +39,12 @@ internal class ReaderViewModel(
     private val _uiState = MutableStateFlow(ReaderUiState())
     val uiState: StateFlow<ReaderUiState> = _uiState.asStateFlow()
 
+    private val _askState = MutableStateFlow(AskUiState())
+    val askState: StateFlow<AskUiState> = _askState.asStateFlow()
+
+    /** Built once the on-device pass finishes; null until then. */
+    private var qa: DocumentQa? = null
+
     private var renderer: PdfPageRenderer? = null
     private val rendererLock = Mutex()
 
@@ -68,6 +76,7 @@ internal class ReaderViewModel(
                 loading = false,
                 failed = count == 0,
             )
+            if (count > 0) analyze(document)
         }
     }
 
@@ -77,6 +86,95 @@ internal class ReaderViewModel(
         val active = rendererLock.withLock { renderer } ?: return null
         return withContext(Dispatchers.IO) {
             active.renderPage(index, widthPx)?.also { pageCache.put(key, it) }
+        }
+    }
+
+    // ---- the ask-this-document panel ------------------------------------
+
+    /**
+     * Reads the document on this device. Started when the reader opens, so the
+     * panel is usually ready by the time anyone taps the button — and cancelled
+     * with the ViewModel if they leave first.
+     */
+    private fun analyze(document: PdfFile) {
+        viewModelScope.launch {
+            container.insights.cached(document.id)?.let { cached ->
+                qa = DocumentQa(cached)
+                _askState.value = _askState.value.copy(
+                    analyzing = false,
+                    ready = true,
+                    truncated = cached.truncated,
+                )
+                return@launch
+            }
+
+            _askState.value = _askState.value.copy(analyzing = true)
+            val insight = container.insights.analyze(document) { analyzed, total ->
+                _askState.value = _askState.value.copy(analyzedPages = analyzed, totalPages = total)
+            }
+            qa = DocumentQa(insight)
+            _askState.value = _askState.value.copy(
+                analyzing = false,
+                ready = true,
+                truncated = insight.truncated,
+            )
+        }
+    }
+
+    fun onAskOpened() {
+        _askState.value = _askState.value.copy(open = true)
+    }
+
+    fun onAskDismissed() {
+        _askState.value = _askState.value.copy(open = false)
+    }
+
+    /**
+     * Arithmetic first, then entities, then quotes from the page — all exact.
+     * The model is consulted only where an exact answer could not be had.
+     *
+     * Two cases reach it. A refusal, obviously. And an overview: "what is this
+     * about" is a paraphrase of the whole document, which is precisely the one
+     * thing retrieval cannot do — [DocumentQa.summarize] can only list the words
+     * that occur most often, and a list of words is not what was asked for. The
+     * result is labelled [Answer.Generated] either way, so a reader can still
+     * tell a quotation from a paraphrase.
+     */
+    fun ask(question: String) {
+        val trimmed = question.trim()
+        val engine = qa
+        val exact = if (engine == null) Answer.NotReady else engine.answer(trimmed)
+
+        _askState.value = _askState.value.copy(
+            turns = _askState.value.turns +
+                Turn.Question(trimmed.ifEmpty { question }) +
+                AnswerPhrasing.toReply(exact),
+        )
+
+        // Everything else was answered exactly, and a model can only make an
+        // exact answer worse.
+        val worthGenerating = exact is Answer.NotInDocument || exact is Answer.Overview
+        if (engine == null || !worthGenerating) return
+
+        viewModelScope.launch {
+            _askState.value = _askState.value.copy(thinking = true)
+
+            val excerpts = engine.contextFor(trimmed)
+            val generated = container.llm.answer(trimmed, excerpts.map { it.snippet })
+
+            val turns = _askState.value.turns
+            _askState.value = _askState.value.copy(
+                thinking = false,
+                // Replace the placeholder rather than stacking a bubble beneath
+                // it: the refusal, or the word list, stood only while the model
+                // was being asked.
+                turns = if (generated == null) {
+                    turns
+                } else {
+                    turns.dropLast(1) +
+                        AnswerPhrasing.toReply(Answer.Generated(generated, excerpts))
+                },
+            )
         }
     }
 

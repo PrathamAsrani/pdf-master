@@ -79,8 +79,12 @@ import kotlinx.coroutines.launch
 @Composable
 internal fun ReaderScreen(
     state: ReaderUiState,
+    askState: AskUiState,
     loadPage: suspend (Int, Int) -> android.graphics.Bitmap?,
     onPageSettled: (Int) -> Unit,
+    onAskOpened: () -> Unit,
+    onAskDismissed: () -> Unit,
+    onAsk: (String) -> Unit,
     onBack: () -> Unit,
 ) {
     if (state.loading) {
@@ -230,6 +234,24 @@ internal fun ReaderScreen(
                     }
                 },
             )
+        }
+
+        AnimatedVisibility(
+            visible = chromeVisible && !showJump && !askState.open,
+            enter = fadeIn(tween(200)),
+            exit = fadeOut(tween(200)),
+            modifier = Modifier.align(Alignment.BottomEnd),
+        ) {
+            AskButton(
+                onClick = onAskOpened,
+                modifier = Modifier
+                    .navigationBarsPadding()
+                    .padding(end = IndustryTheme.space.screen, bottom = 72.dp),
+            )
+        }
+
+        if (askState.open) {
+            AskPanel(state = askState, onAsk = onAsk, onDismiss = onAskDismissed)
         }
 
         if (showJump) {
