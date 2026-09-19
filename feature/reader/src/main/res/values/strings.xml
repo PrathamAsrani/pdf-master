@@ -9,4 +9,21 @@
     <string name="reader_page_label">Page %1$d</string>
     <string name="reader_unavailable">This file could not be opened. It may have been moved or deleted.</string>
     <string name="reader_close">Close</string>
+
+    <string name="reader_more">More options</string>
+    <string name="reader_share">Share</string>
+    <string name="reader_save_as">Save as</string>
+    <string name="reader_remove_password">Remove password</string>
+    <string name="reader_unlocked_file_name">%1$s (no password).pdf</string>
+    <string name="reader_saved">Saved.</string>
+    <string name="reader_save_failed">That could not be saved. Try another folder.</string>
+    <string name="reader_share_failed">This file could not be shared. It may have been moved or deleted.</string>
+
+    <string name="reader_password_title">Password protected</string>
+    <string name="reader_password_hint">Password</string>
+    <string name="reader_password_note">Enter the password for this PDF. It is checked on this device and not kept.</string>
+    <string name="reader_password_wrong">That password is not right. Check it and try again.</string>
+    <string name="reader_password_unsupported">This PDF is locked with a certificate, not a password, and cannot be opened here.</string>
+    <string name="reader_unlock">Unlock</string>
+    <string name="reader_password_checking">Checking…</string>
 </resources>

@@ -24,6 +24,13 @@ class FileStorage(private val context: Context) {
     /** Short-lived copies handed to another app through the share sheet. */
     val shareDir: File get() = File(context.cacheDir, "share").apply { mkdirs() }
 
+    /**
+     * Decrypted copies of password-protected PDFs, kept only while the reader
+     * has one open. Private to the app, and cleared on the next launch if the
+     * reader never got to delete its copy.
+     */
+    val unlockedDir: File get() = File(context.cacheDir, "unlocked").apply { mkdirs() }
+
     fun newPageFile(extension: String = "jpg"): File =
         File(pagesDir, "page_${System.currentTimeMillis()}_${(0..9999).random()}.$extension")
 
@@ -55,6 +62,30 @@ class FileStorage(private val context: Context) {
 
     fun documentFile(fileName: String): File = File(documentsDir, fileName)
 
+    /**
+     * A file in the documents directory called [base].[extension], with a number
+     * appended if that name is taken. Converting the same file twice should
+     * produce a second document, not silently replace the first.
+     */
+    fun uniqueFile(base: String, extension: String): File {
+        val safe = base.replace(Regex("[/\\\\:*?\"<>|]"), "-").take(80).trim().ifBlank { "Converted" }
+        var candidate = File(documentsDir, "$safe.$extension")
+        var index = 2
+        while (candidate.exists()) {
+            candidate = File(documentsDir, "$safe-$index.$extension")
+            index++
+        }
+        return candidate
+    }
+
+    /** The name the picker shows for a document the user chose from elsewhere. */
+    fun displayNameFor(uri: Uri): String? = runCatching {
+        context.contentResolver.query(uri, null, null, null, null)?.use { cursor ->
+            val column = cursor.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME)
+            if (column >= 0 && cursor.moveToFirst()) cursor.getString(column) else null
+        }
+    }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/')
+
     /** A content URI another app can read, valid only for the share it was made for. */
     fun shareUri(file: File): Uri {
         val copy = File(shareDir, file.name)
@@ -64,8 +95,19 @@ class FileStorage(private val context: Context) {
         return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", copy)
     }
 
+    /** A share URI for bytes that are not a file here yet, such as a document opened from elsewhere. */
+    fun shareUri(fileName: String, input: java.io.InputStream): Uri {
+        val copy = File(shareDir, fileName.replace(Regex("[/\\\\]"), "-"))
+        input.use { source -> copy.outputStream().use { source.copyTo(it) } }
+        return FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", copy)
+    }
+
     fun clearShareCache() {
         runCatching { shareDir.listFiles()?.forEach { it.delete() } }
+    }
+
+    fun clearUnlockedCache() {
+        runCatching { unlockedDir.listFiles()?.forEach { it.delete() } }
     }
 
     fun deletePageFiles(paths: Collection<String>) {

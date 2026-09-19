@@ -1,6 +1,15 @@
 package app.pdfmaster.feature.reader
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -10,6 +19,7 @@ import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import androidx.navigation.toRoute
 import app.pdfmaster.core.data.AppContainer
+import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
 
 @Serializable
@@ -28,12 +38,51 @@ fun NavGraphBuilder.readerGraph(
             },
         )
         val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+        val scope = rememberCoroutineScope()
+
+        // The system "Save as" dialog: the user picks the folder and the name,
+        // and the app writes only to the one file that dialog hands back.
+        var saveWithoutPassword by rememberSaveable { mutableStateOf(false) }
+        val saveAsLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument(PDF_MIME_TYPE)
+        ) { uri ->
+            if (uri != null) viewModel.saveAs(uri, saveWithoutPassword)
+        }
+        val name = state.document?.name.orEmpty().removeSuffix(".pdf")
+        val unlockedName = stringResource(R.string.reader_unlocked_file_name, name)
 
         ReaderScreen(
             state = state,
             loadPage = viewModel::page,
             onPageSettled = viewModel::onPageSettled,
             onBack = { navController.popBackStack() },
+            onSubmitPassword = viewModel::submitPassword,
+            onMenuAction = { action ->
+                when (action) {
+                    ReaderMenuAction.SHARE -> scope.launch {
+                        viewModel.shareUri()?.let { uri ->
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = PDF_MIME_TYPE
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(intent, name))
+                        }
+                    }
+                    ReaderMenuAction.SAVE_AS -> {
+                        saveWithoutPassword = false
+                        saveAsLauncher.launch("$name.pdf")
+                    }
+                    ReaderMenuAction.REMOVE_PASSWORD -> {
+                        saveWithoutPassword = true
+                        saveAsLauncher.launch(unlockedName)
+                    }
+                }
+            },
+            onNoticeShown = viewModel::onNoticeShown,
         )
     }
 }
+
+private const val PDF_MIME_TYPE = "application/pdf"

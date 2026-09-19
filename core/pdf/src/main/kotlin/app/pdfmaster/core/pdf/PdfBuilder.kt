@@ -1,12 +1,9 @@
 package app.pdfmaster.core.pdf
 
 import android.graphics.Bitmap
-import android.graphics.BitmapFactory
 import android.graphics.Canvas
-import android.graphics.Paint
-import android.graphics.Rect
+import android.graphics.Color
 import android.graphics.RectF
-import android.graphics.pdf.PdfDocument
 import app.pdfmaster.core.model.ExportOptions
 import app.pdfmaster.core.model.ScanPage
 import java.io.ByteArrayOutputStream
@@ -27,10 +24,60 @@ internal interface PageSurface {
     fun drawPageImage(bitmap: Bitmap, destination: RectF)
 }
 
-private class CanvasPageSurface(private val canvas: Canvas) : PageSurface {
-    private val paint = Paint(Paint.FILTER_BITMAP_FLAG or Paint.ANTI_ALIAS_FLAG)
+/**
+ * Encodes the page bitmap as a JPEG and hands the bytes to [JpegPdfWriter], which
+ * embeds them whole. The photo keeps the compression it was taken with instead of
+ * being stored as raw pixels.
+ */
+private class JpegPageSurface(
+    private val writer: JpegPdfWriter,
+    private val widthPt: Int,
+    private val heightPt: Int,
+    private val jpegQuality: Int,
+) : PageSurface {
+
     override fun drawPageImage(bitmap: Bitmap, destination: RectF) {
-        canvas.drawBitmap(bitmap, Rect(0, 0, bitmap.width, bitmap.height), destination, paint)
+        val opaque = flattenOntoWhite(bitmap)
+        val jpeg = ByteArrayOutputStream(INITIAL_BUFFER_BYTES).use { out ->
+            opaque.compress(Bitmap.CompressFormat.JPEG, jpegQuality, out)
+            out.toByteArray()
+        }
+        val width = opaque.width
+        val height = opaque.height
+        if (opaque !== bitmap) opaque.recycle()
+
+        writer.writePage(
+            widthPt = widthPt,
+            heightPt = heightPt,
+            jpeg = jpeg,
+            jpegWidth = width,
+            jpegHeight = height,
+            imageRect = PointRect(
+                destination.left,
+                destination.top,
+                destination.right,
+                destination.bottom,
+            ),
+        )
+    }
+
+    /**
+     * JPEG has no alpha channel, and anything transparent encodes as black. A
+     * photo is opaque already, but a PNG picked from the gallery need not be, so
+     * a page with alpha is laid on white first — the colour a page would be.
+     */
+    private fun flattenOntoWhite(bitmap: Bitmap): Bitmap {
+        if (!bitmap.hasAlpha()) return bitmap
+        val flattened = Bitmap.createBitmap(bitmap.width, bitmap.height, Bitmap.Config.ARGB_8888)
+        Canvas(flattened).apply {
+            drawColor(Color.WHITE)
+            drawBitmap(bitmap, 0f, 0f, null)
+        }
+        return flattened
+    }
+
+    private companion object {
+        const val INITIAL_BUFFER_BYTES = 512 * 1024
     }
 }
 
@@ -40,8 +87,15 @@ sealed interface BuildResult {
 }
 
 /**
- * Assembles pages into a PDF with the platform's own writer. No third-party PDF
- * library, no network, no temporary copy outside app storage.
+ * Assembles pages into a PDF. No third-party PDF library, no network, no
+ * temporary copy outside app storage.
+ *
+ * The file is written by [JpegPdfWriter] rather than by the platform's
+ * `PdfDocument`, because `PdfDocument` can only be handed decoded pixels and
+ * stores them losslessly — a scan came out around ten times bigger than the
+ * photograph it was made from, at every quality setting, since the quality
+ * setting only ever degraded the pixels on their way in. Embedding the JPEG
+ * gives the same page back at the size the compression actually implies.
  */
 class PdfBuilder(private val warper: ImageWarper = ImageWarper()) {
 
@@ -56,63 +110,52 @@ class PdfBuilder(private val warper: ImageWarper = ImageWarper()) {
     ): BuildResult {
         if (pages.isEmpty()) return BuildResult.Failure("There are no pages to export.")
 
-        val document = PdfDocument()
+        outputFile.parentFile?.mkdirs()
         try {
-            pages.forEachIndexed { index, page ->
-                val bitmap = warper.renderPage(page, options.quality.maxEdgePx)
-                    ?: return BuildResult.Failure("Page ${index + 1} could not be read.")
-                val compressed = recompress(bitmap, options.quality.jpegQuality)
-                if (compressed !== bitmap) bitmap.recycle()
+            FileOutputStream(outputFile).use { stream ->
+                val writer = JpegPdfWriter(stream, pages.size)
+                writer.writeHeader()
 
-                val geometry = PdfPageGeometry.geometryFor(
-                    pageSize = options.pageSize,
-                    imageWidthPx = compressed.width,
-                    imageHeightPx = compressed.height,
-                )
+                pages.forEachIndexed { index, page ->
+                    // Thrown, not returned: the file on disk is half a PDF at this
+                    // point, and the catch below is what deletes it.
+                    val bitmap = warper.renderPage(page, options.quality.maxEdgePx)
+                        ?: throw PageReadException(index + 1)
 
-                val pageInfo = PdfDocument.PageInfo.Builder(
-                    geometry.widthPt,
-                    geometry.heightPt,
-                    index + 1,
-                ).create()
+                    val geometry = PdfPageGeometry.geometryFor(
+                        pageSize = options.pageSize,
+                        imageWidthPx = bitmap.width,
+                        imageHeightPx = bitmap.height,
+                    )
 
-                val pdfPage = document.startPage(pageInfo)
-                val surface: PageSurface = CanvasPageSurface(pdfPage.canvas)
-                surface.drawPageImage(
-                    compressed,
-                    RectF(
-                        geometry.imageRect.left,
-                        geometry.imageRect.top,
-                        geometry.imageRect.right,
-                        geometry.imageRect.bottom,
-                    ),
-                )
-                document.finishPage(pdfPage)
-                compressed.recycle()
-                onProgress(index + 1, pages.size)
+                    val surface: PageSurface = JpegPageSurface(
+                        writer = writer,
+                        widthPt = geometry.widthPt,
+                        heightPt = geometry.heightPt,
+                        jpegQuality = options.quality.jpegQuality,
+                    )
+                    surface.drawPageImage(
+                        bitmap,
+                        RectF(
+                            geometry.imageRect.left,
+                            geometry.imageRect.top,
+                            geometry.imageRect.right,
+                            geometry.imageRect.bottom,
+                        ),
+                    )
+                    bitmap.recycle()
+                    onProgress(index + 1, pages.size)
+                }
+
+                writer.finish()
             }
-
-            outputFile.parentFile?.mkdirs()
-            FileOutputStream(outputFile).use { document.writeTo(it) }
             return BuildResult.Success(outputFile, pages.size, outputFile.length())
         } catch (t: Throwable) {
             runCatching { outputFile.delete() }
             return BuildResult.Failure(t.message ?: "The PDF could not be written.")
-        } finally {
-            document.close()
         }
-    }
-
-    /**
-     * Round-trips the bitmap through JPEG so the quality setting actually shrinks
-     * the file rather than only changing the pixel count.
-     */
-    private fun recompress(bitmap: Bitmap, quality: Int): Bitmap {
-        if (quality >= 100) return bitmap
-        val bytes = ByteArrayOutputStream().use { out ->
-            bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out)
-            out.toByteArray()
-        }
-        return BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: bitmap
     }
 }
+
+private class PageReadException(pageNumber: Int) :
+    RuntimeException("Page $pageNumber could not be read.")

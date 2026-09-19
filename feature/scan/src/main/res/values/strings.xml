@@ -9,7 +9,7 @@
 
     <!-- 11 Camera permission -->
     <string name="permission_title">Camera access</string>
-    <string name="permission_body">PDF Master uses the camera only while this screen is open, and the photos stay on this device.</string>
+    <string name="permission_body">IntelliPDF uses the camera only while this screen is open, and the photos stay on this device.</string>
     <string name="permission_allow">Allow</string>
     <string name="permission_denied">Camera access is off. You can still add pages from your device.</string>
     <string name="permission_use_gallery">Choose from device</string>
@@ -37,7 +37,7 @@
     <!-- 16 Crop -->
     <string name="crop_title">Adjust corners</string>
     <string name="crop_apply">Apply</string>
-    <string name="crop_hint">Drag the four handles onto the document edges.</string>
+    <string name="crop_hint">Drag a handle to move a corner, or drag a line to move that whole side.</string>
     <string name="crop_reset">Reset</string>
     <string name="crop_auto">Auto</string>
     <string name="crop_rotate">Rotate</string>

@@ -1,4 +1,4 @@
-# Publishing PDF Master to Google Play
+# Publishing IntelliPDF to Google Play
 
 Everything below is done once, then repeated per release in about ten minutes.
 There is no server, no backend and no third-party SDK to configure — the whole
@@ -84,7 +84,7 @@ rejects a repeated code. `versionName` is what users see ("1.0", "1.1").
 
 | Field | Value |
 |---|---|
-| App name | PDF Master |
+| App name | IntelliPDF |
 | Default language | English (United States) |
 | App or game | App |
 | Free or paid | Free (this cannot be changed to paid later) |
@@ -123,7 +123,7 @@ version adds a network call, this section must change with it.
 **App name** (30 chars max)
 
 ```
-PDF Master
+IntelliPDF
 ```
 
 **Short description** (80 chars max)
@@ -135,7 +135,7 @@ Turn photos into a PDF. Free, no ads, nothing leaves your phone.
 **Full description**
 
 ```
-PDF Master does two things and does them fast: it turns your photos into a PDF,
+IntelliPDF does two things and does them fast: it turns your photos into a PDF,
 and it opens PDFs for reading.
 
 MAKE A PDF FROM PHOTOS
@@ -204,10 +204,10 @@ Play requires a URL even when nothing is collected. Host this text anywhere
 listing:
 
 ```
-PDF Master — Privacy Policy
+IntelliPDF — Privacy Policy
 Last updated: <date>
 
-PDF Master does not collect, transmit, store or share any personal data.
+IntelliPDF does not collect, transmit, store or share any personal data.
 
 The app has no internet permission. It cannot send your documents, photos or any
 other information anywhere, and it contains no advertising, analytics or

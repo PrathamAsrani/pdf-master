@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build PDF Master, put it on a device, and open it.
+# Build IntelliPDF, put it on a device, and open it.
 #
 #   ./scripts/run.sh              # use whatever device/emulator is attached,
 #                                 # starting the first AVD if none is
@@ -53,6 +53,6 @@ fi
 
 "$ADB" shell am start -n "$APP_ID/app.pdfmaster.MainActivity"
 echo
-echo "PDF Master is running. Handy follow-ups:"
+echo "IntelliPDF is running. Handy follow-ups:"
 echo "  $ADB exec-out screencap -p > shot.png     # screenshot"
 echo "  $ADB logcat -s AndroidRuntime:E           # crashes only"

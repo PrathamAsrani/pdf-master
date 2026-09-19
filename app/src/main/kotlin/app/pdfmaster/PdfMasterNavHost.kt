@@ -12,6 +12,8 @@ import androidx.navigation.compose.rememberNavController
 import app.pdfmaster.core.data.AppContainer
 import app.pdfmaster.core.design.IndustryTheme
 import app.pdfmaster.core.model.AppSettings
+import app.pdfmaster.feature.convert.ConvertRoute
+import app.pdfmaster.feature.convert.convertGraph
 import app.pdfmaster.feature.home.FirstRunRoute
 import app.pdfmaster.feature.home.HomeRoute
 import app.pdfmaster.feature.home.homeGraph
@@ -19,10 +21,12 @@ import app.pdfmaster.feature.reader.ReaderRoute
 import app.pdfmaster.feature.reader.readerGraph
 import app.pdfmaster.feature.scan.ScanGraphRoute
 import app.pdfmaster.feature.scan.scanGraph
+import app.pdfmaster.feature.word.WordRoute
+import app.pdfmaster.feature.word.wordGraph
 import kotlinx.coroutines.launch
 
 /**
- * The only place the three feature graphs meet. Each one is handed the object
+ * The only place the five feature graphs meet. Each one is handed the object
  * graph and the callbacks it needs; none of them knows the others exist.
  */
 @Composable
@@ -60,11 +64,28 @@ fun PdfMasterNavHost(
             versionName = versionName,
             onOpenDocument = { id -> navController.navigate(ReaderRoute(id)) },
             onStartScan = { navController.navigate(ScanGraphRoute) },
+            onConvert = { navController.navigate(ConvertRoute) },
+            onOpenWord = { source -> navController.navigate(WordRoute(source)) },
         )
 
         readerGraph(
             container = container,
             navController = navController,
+        )
+
+        convertGraph(
+            container = container,
+            navController = navController,
+            onOpenDocument = { id -> navController.navigate(ReaderRoute(id)) },
+            // A converted .docx is opened by the Word viewer rather than handed
+            // to another app: there may be no such app installed, and reading it
+            // here is the whole reason the viewer exists.
+            onOpenWord = { source -> navController.navigate(WordRoute(source)) },
+        )
+
+        wordGraph(
+            navController = navController,
+            container = container,
         )
 
         scanGraph(

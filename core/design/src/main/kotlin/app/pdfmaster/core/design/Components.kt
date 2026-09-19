@@ -25,6 +25,9 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.input.PasswordVisualTransformation
+import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -174,6 +177,8 @@ fun BlueprintTextField(
     imeAction: ImeAction = ImeAction.Done,
     onImeAction: () -> Unit = {},
     height: Dp = 44.dp,
+    /** Masks what is typed and asks for a password keyboard, which also keeps it out of suggestions. */
+    password: Boolean = false,
 ) {
     val colors = IndustryTheme.colors
     Row(
@@ -197,7 +202,12 @@ fun BlueprintTextField(
                 singleLine = true,
                 textStyle = textStyle.copy(color = colors.text),
                 cursorBrush = SolidColor(colors.accent),
-                keyboardOptions = KeyboardOptions(imeAction = imeAction),
+                keyboardOptions = KeyboardOptions(
+                    imeAction = imeAction,
+                    keyboardType = if (password) KeyboardType.Password else KeyboardType.Unspecified,
+                    autoCorrectEnabled = !password,
+                ),
+                visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                     onDone = { onImeAction() },
                     onSearch = { onImeAction() },

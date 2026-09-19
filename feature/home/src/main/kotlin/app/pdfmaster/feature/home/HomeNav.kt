@@ -1,6 +1,7 @@
 package app.pdfmaster.feature.home
 
 import android.content.Intent
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
@@ -8,8 +9,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.lifecycle.viewmodel.initializer
@@ -18,6 +21,7 @@ import androidx.navigation.NavController
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.compose.composable
 import app.pdfmaster.core.data.AppContainer
+import app.pdfmaster.core.model.DocumentFormat
 import app.pdfmaster.core.model.PdfFile
 import kotlinx.coroutines.launch
 import kotlinx.serialization.Serializable
@@ -51,6 +55,8 @@ fun NavGraphBuilder.homeGraph(
     versionName: String,
     onOpenDocument: (String) -> Unit,
     onStartScan: () -> Unit,
+    onConvert: () -> Unit,
+    onOpenWord: (String) -> Unit,
 ) {
     composable<FirstRunRoute> {
         val viewModel = homeViewModel(container)
@@ -74,14 +80,48 @@ fun NavGraphBuilder.homeGraph(
         var renameFor by remember { mutableStateOf<PdfFile?>(null) }
         var deleteFor by remember { mutableStateOf<PdfFile?>(null) }
 
+        // Save as: the system dialog picks the folder and name; the app writes
+        // only to the one file it hands back.
+        // Held by id and saveable: the activity may be recreated while the dialog is up.
+        var saveAsFor by rememberSaveable { mutableStateOf<String?>(null) }
+        val savedMessage = stringResource(R.string.save_as_done)
+        val saveFailedMessage = stringResource(R.string.save_as_failed)
+        val saveAsLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.CreateDocument(DocumentFormat.PDF.mimeType)
+        ) { uri ->
+            val document = saveAsFor?.let(container.documents::byId)
+            saveAsFor = null
+            if (uri != null && document != null) {
+                scope.launch {
+                    val saved = viewModel.saveAs(document, uri)
+                    Toast.makeText(context, if (saved) savedMessage else saveFailedMessage, Toast.LENGTH_SHORT).show()
+                }
+            }
+        }
+
         // The system document picker: no storage permission, and the app sees
         // only the one file the user chose.
-        val openPdfLauncher = rememberLauncherForActivityResult(
+        // One picker for everything the app can read, rather than one per
+        // format: the user knows they have a file, not which of two buttons it
+        // belongs to. Which viewer opens is decided from the file's bytes — a
+        // PDF goes to the reader, a Word file to the Word viewer, and neither
+        // is converted just to be looked at.
+        var openError by remember { mutableStateOf<String?>(null) }
+        val openFileLauncher = rememberLauncherForActivityResult(
             ActivityResultContracts.OpenDocument()
         ) { uri ->
             if (uri != null) {
                 scope.launch {
-                    container.documents.importExternal(uri)?.let { onOpenDocument(it.id) }
+                    when (container.convertDocument.inspect(uri)) {
+                        DocumentFormat.PDF ->
+                            container.documents.importExternal(uri)
+                                ?.let { onOpenDocument(it.id) }
+                                ?: run { openError = "That PDF could not be opened." }
+
+                        DocumentFormat.DOCX, DocumentFormat.DOC -> onOpenWord(uri.toString())
+
+                        null -> openError = "That file is not a PDF or a Word document."
+                    }
                 }
             }
         }
@@ -89,12 +129,17 @@ fun NavGraphBuilder.homeGraph(
         HomeScreen(
             state = state,
             onCreatePdf = onStartScan,
+            onConvert = onConvert,
             onOpenDocument = { onOpenDocument(it.id) },
             onFileActions = { actionsFor = it },
-            onOpenExternal = { openPdfLauncher.launch(arrayOf("application/pdf")) },
+            onOpenExternal = { openFileLauncher.launch(OPENABLE_TYPES) },
             onSearch = { navController.navigate(SearchRoute) },
             onSettings = { navController.navigate(SettingsRoute) },
         )
+
+        openError?.let { message ->
+            MessageDialog(message = message, onDismiss = { openError = null })
+        }
 
         actionsFor?.let { document ->
             FileActionsSheet(
@@ -102,14 +147,21 @@ fun NavGraphBuilder.homeGraph(
                 onRename = { actionsFor = null; renameFor = document },
                 onShare = {
                     actionsFor = null
-                    viewModel.shareUri(document)?.let { uri ->
-                        val intent = Intent(Intent.ACTION_SEND).apply {
-                            type = "application/pdf"
-                            putExtra(Intent.EXTRA_STREAM, uri)
-                            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    scope.launch {
+                        viewModel.shareUri(document)?.let { uri ->
+                            val intent = Intent(Intent.ACTION_SEND).apply {
+                                type = "application/pdf"
+                                putExtra(Intent.EXTRA_STREAM, uri)
+                                addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                            }
+                            context.startActivity(Intent.createChooser(intent, document.name))
                         }
-                        context.startActivity(Intent.createChooser(intent, document.name))
                     }
+                },
+                onSaveAs = {
+                    actionsFor = null
+                    saveAsFor = document.id
+                    saveAsLauncher.launch(document.name)
                 },
                 onDelete = { actionsFor = null; deleteFor = document },
                 onDismiss = { actionsFor = null },
@@ -172,9 +224,22 @@ fun NavGraphBuilder.homeGraph(
     }
 }
 
+/**
+ * Both Word types. The legacy `application/msword` is listed separately because
+ * a .doc is not a .docx with an old name — the two share no MIME type and no
+ * format.
+ */
+
 @Composable
 private fun homeViewModel(container: AppContainer): HomeViewModel = viewModel(
     factory = viewModelFactory {
         initializer { HomeViewModel(container) }
     },
+)
+
+/** Everything the reader can show: PDFs directly, Word files by conversion. */
+private val OPENABLE_TYPES = arrayOf(
+    DocumentFormat.PDF.mimeType,
+    DocumentFormat.DOCX.mimeType,
+    DocumentFormat.DOC.mimeType,
 )

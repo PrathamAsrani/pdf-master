@@ -204,6 +204,36 @@ object PmIcons {
             stroke { moveTo(12f, 7.6f); lineTo(12f, 8f) }
         }
     }
+
+    /** Three dots, stacked: the menu behind a screen's secondary actions. */
+    val MoreVertical: ImageVector by lazy {
+        icon("MoreVertical") {
+            for (y in listOf(5f, 12f, 19f)) {
+                stroke { moveTo(12f, y - 0.6f); lineTo(12f, y + 0.6f) }
+            }
+        }
+    }
+
+    /** Save as: an arrow into a tray. */
+    val Download: ImageVector by lazy {
+        icon("Download") {
+            stroke { moveTo(12f, 3f); lineTo(12f, 15f) }
+            stroke { moveTo(8f, 11f); lineTo(12f, 15f); lineTo(16f, 11f) }
+            stroke { moveTo(4f, 17f); lineTo(4f, 21f); lineTo(20f, 21f); lineTo(20f, 17f) }
+        }
+    }
+
+    /** An open padlock: remove a password. */
+    val Unlock: ImageVector by lazy {
+        icon("Unlock") {
+            stroke { moveTo(5f, 11f); lineTo(19f, 11f); lineTo(19f, 21f); lineTo(5f, 21f); close() }
+            stroke {
+                moveTo(8f, 11f); lineTo(8f, 7f)
+                arcToRelative(4f, 4f, 0f, false, true, 7.75f, -1.4f)
+            }
+            stroke { moveTo(12f, 15f); lineTo(12f, 17f) }
+        }
+    }
 }
 
 /** Draws a [PmIcons] vector tinted to the given colour. */

@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="convert_title">Convert</string>
+    <string name="convert_subtitle">Word and PDF, both ways</string>
+    <string name="convert_back">Back</string>
+
+    <string name="convert_intro_title">Pick a document</string>
+    <string name="convert_intro_body">Choose a Word file to turn it into a PDF, or a PDF to turn it back into a Word document. The app works out which way round it goes.</string>
+
+    <string name="convert_what_it_does">What it does</string>
+    <string name="convert_word">Word</string>
+    <string name="convert_word_legacy">Word 97–2003</string>
+    <string name="convert_pdf">PDF</string>
+    <string name="convert_unknown">Unknown</string>
+    <string name="convert_word_detail">Text, headings, lists, tables and pictures, laid out onto pages. The text stays real text you can select and search.</string>
+    <string name="convert_pdf_detail">Text is pulled back out and rebuilt into paragraphs. A page with no text — a scan — is kept as a picture instead.</string>
+    <string name="convert_offline_note">Conversion happens on this device. Nothing is uploaded, and it works in airplane mode.</string>
+
+    <string name="convert_choose">Choose a file</string>
+    <string name="convert_choose_another">Choose a different file</string>
+    <string name="convert_chosen">Chosen file</string>
+    <string name="convert_unnamed">Untitled document</string>
+    <string name="convert_action">Convert to %1$s</string>
+    <string name="convert_expect_pdf">Fonts are taken from this device, so line breaks may fall in slightly different places than in Word.</string>
+    <string name="convert_expect_docx">A PDF has pages, not paragraphs, so the layout is rebuilt from where the text sits on the page.</string>
+
+    <string name="convert_working">Converting…</string>
+    <string name="convert_working_action">Converting…</string>
+    <string name="convert_pages">Page %1$d of %2$d</string>
+
+    <string name="convert_done_detail">%1$d pages · %2$s · saved on this device</string>
+    <string name="convert_notes">Worth knowing</string>
+    <string name="convert_open">Open</string>
+    <string name="convert_share">Share</string>
+    <string name="convert_another">Convert another</string>
+
+    <string name="convert_failed">That did not work</string>
+    <string name="convert_failed_generic">That document could not be converted.</string>
+    <string name="convert_try_again">Start over</string>
+</resources>

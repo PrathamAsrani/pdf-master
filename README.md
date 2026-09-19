@@ -1,4 +1,4 @@
-# PDF Master
+# IntelliPDF
 
 An Android app that turns photos into a PDF and reads PDFs. Free, no ads, no
 account, and no network permission at all — nothing it holds can leave the

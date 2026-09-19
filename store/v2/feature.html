@@ -1,0 +1,64 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8">
+  <link rel="stylesheet" href="kit.css">
+  <title>IntelliPDF store — feature graphic 1024x500</title>
+  <style>
+    body { width: 1024px; height: 500px; }
+    .graphic { position: relative; width: 1024px; height: 500px; overflow: hidden; background: var(--accent-900); color: var(--bg); padding: 0 64px; display: flex; align-items: center; }
+    .copy { width: 470px; position: relative; z-index: 2; }
+    .lockup { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .lockup .mark { width: 46px; height: 46px; font-size: 46px; }
+    .graphic h1 { margin: 0; font: 700 70px/.92 var(--heading); }
+    .graphic .sub { margin-top: 16px; font: 400 18px/1.45 var(--body); color: var(--accent-200); max-width: 420px; }
+    .tags { margin-top: 22px; display: flex; gap: 8px; }
+    .tag { padding: 8px 14px; font: 600 14px var(--heading); letter-spacing: .1em; text-transform: uppercase; }
+    .tag.solid { background: var(--accent); }
+    .tag.outline { border: 1px solid var(--accent-400); }
+    .graphic .prop { width: 230px; }
+    .holder { position: absolute; width: 591px; height: 1240px; transform-origin: 0 0; }
+    .holder .phone { top: 0; left: 0; transform: none; }
+  </style>
+</head>
+<body>
+<div class="graphic">
+  <div class="copy">
+    <div class="lockup">
+      <div class="mark fanned"><div class="page back"></div><div class="page amber"></div><div class="page paper"></div><div class="page fold"></div></div>
+      <div class="wordmark">IntelliPDF</div>
+    </div>
+    <h1>For class.<br>For work.</h1>
+    <div class="sub">Scan notes and receipts, convert Word and PDF, open locked files. All on your phone.</div>
+    <div class="tags"><div class="tag solid">Free</div><div class="tag outline">No ads</div><div class="tag outline">No uploads</div></div>
+  </div>
+  <div class="prop" data-doc="notes2" style="left:560px;top:250px;transform:rotate(-10deg)"></div>
+  <div class="prop" data-doc="receipt2" style="left:860px;top:40px;transform:rotate(9deg)"></div>
+  <div class="holder" style="left:600px;top:44px;transform:scale(.34)">
+    <div class="phone"><div class="glass"><div class="ui light">
+      <div class="status"><span>9:41</span><span class="icons"><i class="wifi"></i><i class="sig"></i><i class="batt"></i></span></div>
+      <div class="bar"><span class="ghost">← Back</span><div style="min-width:0"><div class="t">Arrange pages</div><div class="s">Drag to reorder · tap to crop</div></div><span class="end">4 pages</span></div>
+      <div class="grid">
+        <div class="cell bp"><span class="x">×</span><div data-doc="notes1"></div><div class="lbl label">Page 1</div></div>
+        <div class="cell bp"><span class="x">×</span><div data-doc="notes2"></div><div class="lbl label">Page 2</div></div>
+        <div class="cell bp"><span class="x">×</span><div data-doc="notes3"></div><div class="lbl label">Page 3</div></div>
+        <div class="cell bp"><span class="x">×</span><div data-doc="notes4"></div><div class="lbl label">Page 4</div></div>
+      </div>
+      <div style="flex:1"></div>
+      <div style="padding:0 16px 8px"><div class="btn primary">Create PDF</div></div>
+      <div class="gesture"></div>
+    </div></div></div>
+  </div>
+  <div class="holder" style="left:800px;top:84px;transform:scale(.34)">
+    <div class="phone"><div class="glass"><div class="ui dark">
+      <div class="status"><span>9:41</span><span class="icons"><i class="wifi"></i><i class="sig"></i><i class="batt"></i></span></div>
+      <div class="bar"><span class="ghost">← Back</span><span class="t" style="flex:1;min-width:0">Services-agreement</span></div>
+      <div class="reader-page" data-doc="contract" style="margin-top:70px"></div>
+      <div class="rbar"><span style="color:var(--accent-400)">‹</span><div class="dots"><i></i><i class="on"></i><i></i></div><span class="label" style="font-size:13px">2 / 3</span><span style="color:var(--accent-300)">›</span></div>
+      <div class="gesture"></div>
+    </div></div></div>
+  </div>
+</div>
+<script src="kit.js"></script>
+</body>
+</html>

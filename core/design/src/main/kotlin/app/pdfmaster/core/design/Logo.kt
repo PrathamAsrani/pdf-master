@@ -175,7 +175,7 @@ fun PdfMasterLockup(
     ) {
         PdfMasterMark(size = markSize, tiled = tiled)
         Text(
-            text = "PDF MASTER",
+            text = "INTELLIPDF",
             style = IndustryTheme.type.wordmark,
             color = textColor,
         )

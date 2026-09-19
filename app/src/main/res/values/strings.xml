@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">PDF Master</string>
-    <string name="open_with_label">Open with PDF Master</string>
+    <string name="app_name">IntelliPDF</string>
+    <string name="open_with_label">Open with IntelliPDF</string>
 </resources>

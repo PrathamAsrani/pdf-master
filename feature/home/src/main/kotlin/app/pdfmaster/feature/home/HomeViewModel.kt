@@ -1,5 +1,6 @@
 package app.pdfmaster.feature.home
 
+import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import app.pdfmaster.core.data.AppContainer
@@ -70,7 +71,9 @@ internal class HomeViewModel(private val container: AppContainer) : ViewModel() 
         container.settings.setThemeMode(mode)
     }
 
-    fun shareUri(document: PdfFile) = document.path?.let { path ->
-        container.storage.shareUri(java.io.File(path))
-    }
+    suspend fun shareUri(document: PdfFile): Uri? = container.transfer.shareUri(document)
+
+    /** True when the copy landed; the caller says so either way. */
+    suspend fun saveAs(document: PdfFile, destination: Uri): Boolean =
+        container.transfer.saveAs(document, destination)
 }

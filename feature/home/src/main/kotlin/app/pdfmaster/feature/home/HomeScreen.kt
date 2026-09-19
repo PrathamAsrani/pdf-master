@@ -46,6 +46,7 @@ import app.pdfmaster.core.model.PdfFile
 internal fun HomeScreen(
     state: HomeUiState,
     onCreatePdf: () -> Unit,
+    onConvert: () -> Unit,
     onOpenDocument: (PdfFile) -> Unit,
     onFileActions: (PdfFile) -> Unit,
     onOpenExternal: () -> Unit,
@@ -111,7 +112,9 @@ internal fun HomeScreen(
             item {
                 ImagesToPdfCard(onClick = onCreatePdf)
                 Spacer(Modifier.height(space.s4))
-                OpenFromDeviceRow(onClick = onOpenExternal)
+                OpenFileRow(onClick = onOpenExternal)
+                Spacer(Modifier.height(space.s3))
+                ConvertRow(onClick = onConvert)
                 Spacer(Modifier.height(space.s8))
                 SectionLabel(text = stringResource(R.string.home_recent_files))
                 Spacer(Modifier.height(space.s3))
@@ -192,8 +195,10 @@ private fun PageGlyph(filled: Boolean) {
  * Reading a PDF is half the app, so the route to a file that already exists on
  * the device sits on the home screen rather than behind a menu.
  */
+
+
 @Composable
-private fun OpenFromDeviceRow(onClick: () -> Unit) {
+private fun ConvertRow(onClick: () -> Unit) {
     val colors = IndustryTheme.colors
     Row(
         modifier = Modifier
@@ -206,7 +211,30 @@ private fun OpenFromDeviceRow(onClick: () -> Unit) {
     ) {
         PmIcon(PmIcons.FileText, tint = colors.accent700, size = 18.dp)
         Text(
-            text = stringResource(R.string.home_open_a_pdf).uppercase(),
+            text = stringResource(R.string.home_convert).uppercase(),
+            style = IndustryTheme.type.labelLarge,
+            color = colors.text,
+        )
+        Spacer(Modifier.weight(1f))
+        PmIcon(PmIcons.ChevronRight, tint = colors.accent700, size = 18.dp)
+    }
+}
+
+@Composable
+private fun OpenFileRow(onClick: () -> Unit) {
+    val colors = IndustryTheme.colors
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .blueprint(colors.divider, corners = false)
+            .clickable(onClick = onClick)
+            .padding(horizontal = IndustryTheme.space.s4, vertical = IndustryTheme.space.s4),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(IndustryTheme.space.s4),
+    ) {
+        PmIcon(PmIcons.FileText, tint = colors.accent700, size = 18.dp)
+        Text(
+            text = stringResource(R.string.home_open_a_file).uppercase(),
             style = IndustryTheme.type.labelLarge,
             color = colors.text,
         )

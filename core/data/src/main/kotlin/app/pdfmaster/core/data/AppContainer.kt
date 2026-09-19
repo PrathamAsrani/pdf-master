@@ -18,6 +18,10 @@ interface AppContainer {
     val settings: SettingsRepository
     val thumbnails: ThumbnailLoader
     val exportPdf: ExportPdfUseCase
+    val convertDocument: ConvertDocumentUseCase
+    val wordDocuments: WordDocumentReader
+    val transfer: DocumentTransfer
+    val unlockPdf: UnlockPdfUseCase
 
     /**
      * The monetisation seam. Both are free/anonymous implementations today and

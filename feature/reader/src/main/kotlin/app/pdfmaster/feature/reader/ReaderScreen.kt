@@ -82,7 +82,20 @@ internal fun ReaderScreen(
     loadPage: suspend (Int, Int) -> android.graphics.Bitmap?,
     onPageSettled: (Int) -> Unit,
     onBack: () -> Unit,
+    onSubmitPassword: (String) -> Unit,
+    onMenuAction: (ReaderMenuAction) -> Unit,
+    onNoticeShown: () -> Unit,
 ) {
+    state.password?.let { prompt ->
+        PasswordScreen(
+            prompt = prompt,
+            documentName = state.document?.name.orEmpty(),
+            onSubmit = onSubmitPassword,
+            onBack = onBack,
+        )
+        return
+    }
+
     if (state.loading) {
         Box(
             modifier = Modifier.fillMaxSize().background(DarkField.field),
@@ -203,7 +216,19 @@ internal fun ReaderScreen(
                         tint = DarkField.interactive,
                     )
                 }
+                ReaderMenu(unlocked = state.unlocked, onAction = onMenuAction)
             }
+        }
+
+        state.notice?.let { notice ->
+            NoticeBar(
+                notice = notice,
+                onShown = onNoticeShown,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(bottom = 72.dp),
+            )
         }
 
         AnimatedVisibility(

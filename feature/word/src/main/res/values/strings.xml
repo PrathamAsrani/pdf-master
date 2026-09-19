@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="word_back">Back</string>
+    <string name="word_untitled">Document</string>
+    <string name="word_opening">Opening…</string>
+    <string name="word_format_docx">Word</string>
+    <string name="word_format_doc">Word 97–2003</string>
+    <string name="word_format_word">Word</string>
+    <!-- Format · sheets · paragraphs · size, e.g. "Word · 2 sheets · 58 paragraphs · 41 KB" -->
+    <string name="word_subtitle">%1$s · %2$d sheets · %3$d paragraphs · %4$s</string>
+    <string name="word_layout_page">Page</string>
+    <string name="word_layout_reflow">Reflow</string>
+    <string name="word_notes">What did not carry over</string>
+    <string name="word_end">End of document</string>
+    <string name="word_image">Picture in this document</string>
+    <string name="word_image_unreadable">A picture here could not be displayed.</string>
+    <string name="word_failed">Could not open</string>
+    <string name="word_retry">Try again</string>
+</resources>

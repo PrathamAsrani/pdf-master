@@ -50,6 +50,7 @@ import app.pdfmaster.core.model.CropQuad
 import app.pdfmaster.core.model.QuadPoint
 import app.pdfmaster.core.model.ScanPage
 import kotlin.math.abs
+import kotlin.math.hypot
 
 /**
  * 16 Adjust corners.
@@ -57,6 +58,12 @@ import kotlin.math.abs
  * Four independent handles, clamped to the image box, with the quad drawn live
  * between them. Manual by design: an auto-detect that gets it wrong costs more
  * than dragging four corners that were never wrong in the first place.
+ *
+ * The four sides are draggable too: a finger that lands on a line and not on a
+ * handle slides that whole side in towards the middle or back out towards the
+ * frame, which is the quick way to trim one margin without lining up two corners
+ * by hand. Corners win any tie, so the exact gesture that worked before still
+ * works — an edge is only picked up where no handle is under the finger.
  */
 @Composable
 internal fun CropScreen(
@@ -69,6 +76,7 @@ internal fun CropScreen(
     var quad by remember(page.id) { mutableStateOf(if (page.quad.isFull) CropQuad.INSET else page.quad) }
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     var activeHandle by remember { mutableStateOf(-1) }
+    var activeEdge by remember { mutableStateOf(-1) }
 
     val targetPx = with(LocalDensity.current) { 900.dp.roundToPx() }
     val bitmap by produceState<Bitmap?>(initialValue = null, page.imagePath, page.rotationDegrees) {
@@ -77,6 +85,10 @@ internal fun CropScreen(
 
     val handleSizeDp = 30.dp
     val handlePx = with(LocalDensity.current) { handleSizeDp.toPx() }
+
+    // A line is one hairline wide and impossible to hit at that width, so the
+    // grab band around it is a touch target, not the stroke.
+    val edgeReachPx = with(LocalDensity.current) { 22.dp.toPx() }
 
     Column(
         modifier = Modifier
@@ -129,22 +141,41 @@ internal fun CropScreen(
                         detectDragGestures(
                             onDragStart = { start ->
                                 activeHandle = nearestHandle(quad, start, boxSize, handlePx)
+                                activeEdge = if (activeHandle >= 0) {
+                                    -1
+                                } else {
+                                    nearestEdge(quad, start, boxSize, edgeReachPx)
+                                }
                             },
                             onDrag = { change, amount ->
                                 change.consume()
-                                if (activeHandle >= 0 && boxSize.width > 0 && boxSize.height > 0) {
-                                    val current = quad.points[activeHandle]
-                                    quad = quad.withPoint(
-                                        activeHandle,
-                                        QuadPoint(
-                                            current.x + amount.x / boxSize.width,
-                                            current.y + amount.y / boxSize.height,
-                                        ),
-                                    )
+                                if (boxSize.width > 0 && boxSize.height > 0) {
+                                    val dx = amount.x / boxSize.width
+                                    val dy = amount.y / boxSize.height
+                                    if (activeHandle >= 0) {
+                                        val current = quad.points[activeHandle]
+                                        quad = quad.withPoint(
+                                            activeHandle,
+                                            QuadPoint(current.x + dx, current.y + dy),
+                                        )
+                                    } else if (activeEdge >= 0) {
+                                        quad = quad.withEdgeMoved(
+                                            edge = activeEdge,
+                                            dx = dx,
+                                            dy = dy,
+                                            aspect = boxSize.width.toFloat() / boxSize.height.toFloat(),
+                                        )
+                                    }
                                 }
                             },
-                            onDragEnd = { activeHandle = -1 },
-                            onDragCancel = { activeHandle = -1 },
+                            onDragEnd = {
+                                activeHandle = -1
+                                activeEdge = -1
+                            },
+                            onDragCancel = {
+                                activeHandle = -1
+                                activeEdge = -1
+                            },
                         )
                     },
                 contentAlignment = Alignment.Center,
@@ -178,11 +209,18 @@ internal fun CropScreen(
                                 close()
                             }
                             drawPath(path, Color(0x385980A6))
-                            drawPath(
-                                path,
-                                DarkField.interactive,
-                                style = Stroke(width = 1.5.dp.toPx()),
-                            )
+                            // Side by side rather than one closed stroke, so the
+                            // side being dragged can thicken on its own.
+                            points.forEachIndexed { index, start ->
+                                val end = points[(index + 1) % points.size]
+                                val held = index == activeEdge
+                                drawLine(
+                                    color = DarkField.interactive,
+                                    start = start,
+                                    end = end,
+                                    strokeWidth = if (held) 3.dp.toPx() else 1.5.dp.toPx(),
+                                )
+                            }
                         },
                 )
 
@@ -297,4 +335,44 @@ private fun nearestHandle(
         }
     }
     return best
+}
+
+/**
+ * Picks the side under the finger, if it landed on one.
+ *
+ * Distance is measured in pixels on the screen, not in normalised units, so the
+ * grab band is the same width on every side of a photo of any shape. Only the
+ * segment counts: past either end of a line the nearest corner is what the
+ * finger is really reaching for, and that is [nearestHandle]'s job.
+ */
+private fun nearestEdge(
+    quad: CropQuad,
+    position: Offset,
+    boxSize: IntSize,
+    reachPx: Float,
+): Int {
+    if (boxSize.width == 0 || boxSize.height == 0) return -1
+    val points = quad.points.map { Offset(it.x * boxSize.width, it.y * boxSize.height) }
+    var best = -1
+    var bestDistance = reachPx
+    points.forEachIndexed { index, start ->
+        val end = points[(index + 1) % points.size]
+        val distance = distanceToSegment(position, start, end)
+        if (distance <= bestDistance) {
+            best = index
+            bestDistance = distance
+        }
+    }
+    return best
+}
+
+/** Shortest distance from a point to a line segment — zero past neither end. */
+private fun distanceToSegment(point: Offset, start: Offset, end: Offset): Float {
+    val ex = end.x - start.x
+    val ey = end.y - start.y
+    val lengthSquared = ex * ex + ey * ey
+    if (lengthSquared < 1e-4f) return hypot(point.x - start.x, point.y - start.y)
+    val t = (((point.x - start.x) * ex + (point.y - start.y) * ey) / lengthSquared)
+        .coerceIn(0f, 1f)
+    return hypot(point.x - (start.x + t * ex), point.y - (start.y + t * ey))
 }

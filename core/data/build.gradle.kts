@@ -20,9 +20,15 @@ android {
 dependencies {
     api(project(":core:model"))
     api(project(":core:pdf"))
+    api(project(":core:office"))
     api(project(":core:billing"))
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
+}
+
+// Temporary: lets the fidelity probe print the geometry it read.
+tasks.withType<Test>().configureEach {
+    systemProperty("pdfmaster.debugLines", System.getProperty("pdfmaster.debugLines") ?: "")
 }

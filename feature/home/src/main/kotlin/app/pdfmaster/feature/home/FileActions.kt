@@ -46,6 +46,7 @@ internal fun FileActionsSheet(
     document: PdfFile,
     onRename: () -> Unit,
     onShare: () -> Unit,
+    onSaveAs: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -87,6 +88,7 @@ internal fun FileActionsSheet(
             Hairline()
             ActionRow(stringResource(R.string.actions_rename), PmIcons.Pencil, onRename)
             ActionRow(stringResource(R.string.actions_share), PmIcons.Share, onShare)
+            ActionRow(stringResource(R.string.actions_save_as), PmIcons.Download, onSaveAs)
             ActionRow(stringResource(R.string.actions_delete), PmIcons.Trash, onDelete)
         }
     }
@@ -173,6 +175,24 @@ internal fun DeleteDialog(
         },
         confirmLabel = stringResource(R.string.actions_delete),
         onConfirm = onConfirm,
+    )
+}
+
+/** Says why a file could not be opened, in the words the use case used. */
+@Composable
+internal fun MessageDialog(message: String, onDismiss: () -> Unit) {
+    BlueprintDialog(
+        title = stringResource(R.string.open_failed_title),
+        onDismiss = onDismiss,
+        body = {
+            Text(
+                text = message,
+                style = IndustryTheme.type.bodySmall,
+                color = IndustryTheme.colors.neutral700,
+            )
+        },
+        confirmLabel = stringResource(R.string.open_failed_dismiss),
+        onConfirm = onDismiss,
     )
 }
 
