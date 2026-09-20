@@ -21,6 +21,8 @@
 
     <string name="reader_password_title">Password protected</string>
     <string name="reader_password_hint">Password</string>
+    <string name="reader_password_show">Show password</string>
+    <string name="reader_password_hide">Hide password</string>
     <string name="reader_password_note">Enter the password for this PDF. It is checked on this device and not kept.</string>
     <string name="reader_password_wrong">That password is not right. Check it and try again.</string>
     <string name="reader_password_unsupported">This PDF is locked with a certificate, not a password, and cannot be opened here.</string>

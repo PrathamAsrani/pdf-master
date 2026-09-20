@@ -19,10 +19,15 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -177,10 +182,20 @@ fun BlueprintTextField(
     imeAction: ImeAction = ImeAction.Done,
     onImeAction: () -> Unit = {},
     height: Dp = 44.dp,
-    /** Masks what is typed and asks for a password keyboard, which also keeps it out of suggestions. */
+    /**
+     * Masks what is typed and asks for a password keyboard, which also keeps it
+     * out of suggestions. The field then carries its own show/hide eye: a
+     * password typed blind on a phone keyboard is the reason most of them are
+     * mistyped, and only this viewer can see the screen.
+     */
     password: Boolean = false,
+    /** Labels for the eye, so the module holding the strings supplies them. */
+    showPasswordLabel: String = "",
+    hidePasswordLabel: String = "",
 ) {
     val colors = IndustryTheme.colors
+    // Revealing lasts as long as the field is on screen and never leaves it.
+    var revealed by remember { mutableStateOf(false) }
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -207,13 +222,32 @@ fun BlueprintTextField(
                     keyboardType = if (password) KeyboardType.Password else KeyboardType.Unspecified,
                     autoCorrectEnabled = !password,
                 ),
-                visualTransformation = if (password) PasswordVisualTransformation() else VisualTransformation.None,
+                visualTransformation = if (password && !revealed) {
+                    PasswordVisualTransformation()
+                } else {
+                    VisualTransformation.None
+                },
                 keyboardActions = androidx.compose.foundation.text.KeyboardActions(
                     onDone = { onImeAction() },
                     onSearch = { onImeAction() },
                 ),
                 modifier = Modifier.fillMaxWidth(),
             )
+        }
+        if (password) {
+            Box(
+                modifier = Modifier
+                    .size(IndustryTheme.space.touch)
+                    .clickable(role = Role.Checkbox) { revealed = !revealed },
+                contentAlignment = Alignment.Center,
+            ) {
+                PmIcon(
+                    icon = if (revealed) PmIcons.EyeOff else PmIcons.Eye,
+                    contentDescription = if (revealed) hidePasswordLabel else showPasswordLabel,
+                    tint = colors.accent700,
+                    size = 20.dp,
+                )
+            }
         }
     }
 }

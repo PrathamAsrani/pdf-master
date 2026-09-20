@@ -234,6 +234,47 @@ object PmIcons {
             stroke { moveTo(12f, 15f); lineTo(12f, 17f) }
         }
     }
+
+    /** Show the password. */
+    val Eye: ImageVector by lazy {
+        icon("Eye") {
+            stroke {
+                moveTo(2f, 12f)
+                curveTo(4.5f, 7.5f, 8f, 5.5f, 12f, 5.5f)
+                curveTo(16f, 5.5f, 19.5f, 7.5f, 22f, 12f)
+                curveTo(19.5f, 16.5f, 16f, 18.5f, 12f, 18.5f)
+                curveTo(8f, 18.5f, 4.5f, 16.5f, 2f, 12f)
+                close()
+            }
+            stroke {
+                moveTo(15f, 12f)
+                arcToRelative(3f, 3f, 0f, true, true, -6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, true, 6f, 0f)
+                close()
+            }
+        }
+    }
+
+    /** Hide the password: the same eye, struck through. */
+    val EyeOff: ImageVector by lazy {
+        icon("EyeOff") {
+            stroke {
+                moveTo(2f, 12f)
+                curveTo(4.5f, 7.5f, 8f, 5.5f, 12f, 5.5f)
+                curveTo(16f, 5.5f, 19.5f, 7.5f, 22f, 12f)
+                curveTo(19.5f, 16.5f, 16f, 18.5f, 12f, 18.5f)
+                curveTo(8f, 18.5f, 4.5f, 16.5f, 2f, 12f)
+                close()
+            }
+            stroke {
+                moveTo(15f, 12f)
+                arcToRelative(3f, 3f, 0f, true, true, -6f, 0f)
+                arcToRelative(3f, 3f, 0f, true, true, 6f, 0f)
+                close()
+            }
+            stroke { moveTo(4f, 20f); lineTo(20f, 4f) }
+        }
+    }
 }
 
 /** Draws a [PmIcons] vector tinted to the given colour. */

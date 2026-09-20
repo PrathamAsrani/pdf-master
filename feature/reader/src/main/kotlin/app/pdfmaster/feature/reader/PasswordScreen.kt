@@ -77,6 +77,8 @@ internal fun PasswordScreen(
             onValueChange = { password = it },
             placeholder = stringResource(R.string.reader_password_hint),
             password = true,
+            showPasswordLabel = stringResource(R.string.reader_password_show),
+            hidePasswordLabel = stringResource(R.string.reader_password_hide),
             onImeAction = submit,
         )
         Spacer(Modifier.height(IndustryTheme.space.s3))
