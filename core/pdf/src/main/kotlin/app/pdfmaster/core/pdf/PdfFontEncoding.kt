@@ -40,11 +40,23 @@ internal class PdfFontEncoding(
 
     fun width(code: Int): Float = widths[code] ?: defaultWidth
 
-    fun decode(bytes: ByteArray): String = buildString {
+    fun decode(bytes: ByteArray): String = units(bytes).joinToString("")
+
+    /**
+     * What each code reads as, kept apart rather than run together.
+     *
+     * The boundaries matter for Indic scripts: one glyph standing for "त्र"
+     * maps to three characters, while a reph standing on its own maps to two.
+     * Joined into a string those are indistinguishable, and the difference is
+     * the only thing that says whether "र्" belongs before the syllable or
+     * inside it — see [ScriptText].
+     */
+    fun units(bytes: ByteArray): List<String> {
+        val out = ArrayList<String>()
         for (code in codes(bytes)) {
             val mapped = toUnicode[code]
             if (mapped != null) {
-                append(mapped)
+                out += mapped
                 continue
             }
 
@@ -52,7 +64,7 @@ internal class PdfFontEncoding(
             if (glyphName != null) {
                 val fromName = unicodeForGlyphName(glyphName)
                 if (fromName != null) {
-                    append(fromName)
+                    out += fromName
                     continue
                 }
             }
@@ -62,10 +74,11 @@ internal class PdfFontEncoding(
                 "WinAnsiEncoding" -> winAnsi(code)
                 else -> if (singleByte) winAnsi(code) else null
             }
-            // Nothing appended otherwise: a composite font with no ToUnicode
+            // Nothing added otherwise: a composite font with no ToUnicode
             // cannot be read, and a guess would be worse than a gap.
-            if (fromEncoding != null) append(fromEncoding)
+            if (fromEncoding != null) out += fromEncoding
         }
+        return out
     }
 
     companion object {
@@ -172,6 +185,10 @@ internal class PdfFontEncoding(
          * lists spans. Destinations are UTF-16BE, and may be several characters
          * long — a ligature maps one code to "fi".
          */
+        private fun String.withoutSpaces(): String = filterNot { it.isWhitespace() }
+
+        private fun String.hex(): Int? = withoutSpaces().toIntOrNull(16)
+
         internal fun parseCMap(bytes: ByteArray): Map<Int, String> {
             val text = String(bytes, Charsets.ISO_8859_1)
             val out = HashMap<Int, String>()
@@ -179,16 +196,16 @@ internal class PdfFontEncoding(
             for (block in BF_CHAR.findAll(text)) {
                 val entries = HEX_PAIR.findAll(block.groupValues[1])
                 for (entry in entries) {
-                    val code = entry.groupValues[1].toIntOrNull(16) ?: continue
-                    out[code] = utf16(entry.groupValues[2])
+                    val code = entry.groupValues[1].hex() ?: continue
+                    out[code] = utf16(entry.groupValues[2].withoutSpaces())
                 }
             }
 
             for (block in BF_RANGE.findAll(text)) {
                 for (line in RANGE_TO_HEX.findAll(block.groupValues[1])) {
-                    val low = line.groupValues[1].toIntOrNull(16) ?: continue
-                    val high = line.groupValues[2].toIntOrNull(16) ?: continue
-                    val start = line.groupValues[3]
+                    val low = line.groupValues[1].hex() ?: continue
+                    val high = line.groupValues[2].hex() ?: continue
+                    val start = line.groupValues[3].withoutSpaces()
                     if (high < low || high - low > 65_535) continue
                     val base = start.takeLast(4).toIntOrNull(16) ?: continue
                     val prefix = start.dropLast(4)
@@ -197,10 +214,10 @@ internal class PdfFontEncoding(
                     }
                 }
                 for (line in RANGE_TO_ARRAY.findAll(block.groupValues[1])) {
-                    val low = line.groupValues[1].toIntOrNull(16) ?: continue
+                    val low = line.groupValues[1].hex() ?: continue
                     val destinations = HEX.findAll(line.groupValues[3]).toList()
                     destinations.forEachIndexed { offset, match ->
-                        out[low + offset] = utf16(match.groupValues[1])
+                        out[low + offset] = utf16(match.groupValues[1].withoutSpaces())
                     }
                 }
             }
@@ -247,12 +264,18 @@ internal class PdfFontEncoding(
 
         private val BF_CHAR = Regex("beginbfchar(.*?)endbfchar", RegexOption.DOT_MATCHES_ALL)
         private val BF_RANGE = Regex("beginbfrange(.*?)endbfrange", RegexOption.DOT_MATCHES_ALL)
-        private val HEX_PAIR = Regex("<([0-9A-Fa-f]+)>\\s*<([0-9A-Fa-f]*)>")
-        private val HEX = Regex("<([0-9A-Fa-f]*)>")
+        // A destination may be several characters — a ligature, or a Devanagari
+        // consonant with its virama — and writers put spaces between them
+        // inside the angle brackets: <0938 094d>. Missing one of those does not
+        // lose one character, it shifts every code after it in the block, which
+        // turns a whole page of Hindi into a different, plausible-looking, and
+        // entirely wrong page of Hindi.
+        private val HEX_PAIR = Regex("<([0-9A-Fa-f\\s]+)>\\s*<([0-9A-Fa-f\\s]*)>")
+        private val HEX = Regex("<([0-9A-Fa-f\\s]*)>")
         private val RANGE_TO_HEX =
-            Regex("<([0-9A-Fa-f]+)>\\s*<([0-9A-Fa-f]+)>\\s*<([0-9A-Fa-f]+)>")
+            Regex("<([0-9A-Fa-f\\s]+)>\\s*<([0-9A-Fa-f\\s]+)>\\s*<([0-9A-Fa-f\\s]+)>")
         private val RANGE_TO_ARRAY =
-            Regex("<([0-9A-Fa-f]+)>\\s*<([0-9A-Fa-f]+)>\\s*\\[([^\\]]*)\\]")
+            Regex("<([0-9A-Fa-f\\s]+)>\\s*<([0-9A-Fa-f\\s]+)>\\s*\\[([^\\]]*)\\]")
 
         /** Windows-1252's replacements for the C1 control range. */
         private val CP1252_HIGH = charArrayOf(

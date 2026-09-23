@@ -2,6 +2,7 @@ package app.pdfmaster.core.data
 
 import app.pdfmaster.core.billing.AccountRepository
 import app.pdfmaster.core.billing.EntitlementRepository
+import app.pdfmaster.core.billing.PurchaseCoordinator
 
 /**
  * The whole object graph, in one interface.
@@ -22,6 +23,8 @@ interface AppContainer {
     val wordDocuments: WordDocumentReader
     val transfer: DocumentTransfer
     val unlockPdf: UnlockPdfUseCase
+    val applyPdfEdits: ApplyPdfEditsUseCase
+    val pageText: PageTextUseCase
 
     /**
      * The monetisation seam. Both are free/anonymous implementations today and
@@ -30,4 +33,10 @@ interface AppContainer {
      */
     val entitlements: EntitlementRepository
     val account: AccountRepository
+
+    /**
+     * Buying, kept apart from entitlement: this is the only thing that needs a
+     * store, a price and an Activity. Free today, so it sells nothing.
+     */
+    val purchases: PurchaseCoordinator
 }

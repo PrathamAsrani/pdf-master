@@ -49,6 +49,15 @@ interface EntitlementRepository {
     suspend fun refresh()
 
     fun has(feature: Feature): Boolean = entitlements.value.has(feature)
+
+    /**
+     * Whether [documentId] may be saved without paying again. Pay-as-you-go
+     * asks per document; a feature sold outright answers the same for all.
+     */
+    fun covers(feature: Feature, documentId: String): Boolean = has(feature)
+
+    /** Spends what the save cost, once it has actually been written. */
+    suspend fun spend(feature: Feature, documentId: String) = Unit
 }
 
 /**

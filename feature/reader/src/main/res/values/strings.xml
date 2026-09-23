@@ -11,6 +11,7 @@
     <string name="reader_close">Close</string>
 
     <string name="reader_more">More options</string>
+    <string name="reader_edit">Edit</string>
     <string name="reader_share">Share</string>
     <string name="reader_save_as">Save as</string>
     <string name="reader_remove_password">Remove password</string>

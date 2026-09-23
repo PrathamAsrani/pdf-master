@@ -163,6 +163,31 @@ internal class PdfObjectGraph private constructor(private val data: ByteArray) {
         return bytes
     }
 
+    /**
+     * The object number of every page, in reading order — what a caller needs
+     * to put a changed page back. [pages] returns the dictionaries instead,
+     * with inherited attributes already merged in.
+     */
+    fun pageReferences(): List<Int> {
+        val out = mutableListOf<Int>()
+        val root = findCatalog()?.let { it["Pages"] } ?: return out
+        walkPageRefs(root, out, HashSet())
+        return out
+    }
+
+    private fun walkPageRefs(node: PdfObject?, out: MutableList<Int>, seen: MutableSet<Int>) {
+        if (out.size > MAX_PAGES) return
+        val number = (node as? PdfReference)?.number
+        if (number != null && !seen.add(number)) return
+        val dictionary = dictionary(node) ?: return
+        val kids = array(dictionary["Kids"])
+        if (kids == null) {
+            if (number != null) out += number
+            return
+        }
+        for (kid in kids) walkPageRefs(kid, out, seen)
+    }
+
     /** Every page dictionary, in reading order. */
     fun pages(): List<PdfDictionary> {
         val root = findCatalog()

@@ -33,13 +33,13 @@ class PdfFontFaces(
  */
 class DocumentPdfWriter(faces: PdfFontFaces) {
 
-    private val regular = Face(requireNotNull(TrueTypeFont.parse(faces.regular)) { "unreadable font" }, "F1")
+    private val regular = PdfEmbeddedFont(requireNotNull(TrueTypeFont.parse(faces.regular)) { "unreadable font" }, "F1")
     private val bold = face(faces.bold, "F2") ?: regular
     private val italic = face(faces.italic, "F3") ?: regular
     private val boldItalic = face(faces.boldItalic, "F4") ?: bold
 
-    private fun face(bytes: ByteArray?, name: String): Face? =
-        bytes?.let { TrueTypeFont.parse(it) }?.let { Face(it, name) }
+    private fun face(bytes: ByteArray?, name: String): PdfEmbeddedFont? =
+        bytes?.let { TrueTypeFont.parse(it) }?.let { PdfEmbeddedFont(it, name) }
 
     /**
      * The sheet being written, taken from the document rather than assumed.
@@ -339,7 +339,7 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
         measure(piece.text, piece.face, size).toDouble()
     }.toFloat()
 
-    private fun measure(text: String, face: Face, size: Float): Float {
+    private fun measure(text: String, face: PdfEmbeddedFont, size: Float): Float {
         var width = 0
         var index = 0
         while (index < text.length) {
@@ -350,7 +350,7 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
         return width * size / 1000f
     }
 
-    private fun faceFor(wantBold: Boolean, wantItalic: Boolean): Face = when {
+    private fun faceFor(wantBold: Boolean, wantItalic: Boolean): PdfEmbeddedFont = when {
         wantBold && wantItalic -> boldItalic
         wantBold -> bold
         wantItalic -> italic
@@ -380,7 +380,7 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
 
     private class Piece(
         val text: String,
-        val face: Face,
+        val face: PdfEmbeddedFont,
         val underline: Boolean,
         val sizePt: Float,
         val colorRgb: Int,
@@ -405,7 +405,7 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
          */
         fun draw(
             text: String,
-            face: Face,
+            face: PdfEmbeddedFont,
             size: Float,
             x: Float,
             y: Float,
@@ -461,7 +461,7 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
 
     private class DrawnText(
         val text: String,
-        val face: Face,
+        val face: PdfEmbeddedFont,
         val size: Float,
         val x: Float,
         val y: Float,
@@ -478,37 +478,6 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
     )
 
     /** One embedded face, and the glyphs this document has asked it for. */
-    private class Face(val font: TrueTypeFont, val resourceName: String) {
-        val usedGlyphs = sortedSetOf(0)
-        private val unicodeByGlyph = HashMap<Int, Int>()
-
-        fun glyph(codePoint: Int): Int = font.glyphFor(codePoint)
-
-        /** Remembers which glyphs this face has been asked to draw. */
-        fun note(text: String) {
-            var index = 0
-            while (index < text.length) {
-                val codePoint = text.codePointAt(index)
-                val glyph = font.glyphFor(codePoint)
-                usedGlyphs += glyph
-                unicodeByGlyph[glyph] = codePoint
-                index += Character.charCount(codePoint)
-            }
-        }
-
-        /** The text as glyph numbers in the subsetted font's numbering. */
-        fun hex(text: String, oldToNew: Map<Int, Int>): String = buildString {
-            var index = 0
-            while (index < text.length) {
-                val codePoint = text.codePointAt(index)
-                val glyph = font.glyphFor(codePoint)
-                append(String.format(java.util.Locale.US, "%04X", oldToNew[glyph] ?: 0))
-                index += Character.charCount(codePoint)
-            }
-        }
-
-        fun unicodeFor(glyph: Int): Int? = unicodeByGlyph[glyph]
-    }
 
     // ---- emitting -----------------------------------------------------------
 
@@ -521,12 +490,12 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
         val contentNumbers = pages.map { writer.allocate() }
 
         val usedFaces = listOf(regular, bold, italic, boldItalic).distinct()
-            .filter { it.usedGlyphs.size > 1 }
+            .filter { it.isUsed }
         val fontNumbers = usedFaces.associateWith { writer.allocate() }
 
         // Subset first: the page content is written in the subsetted numbering,
         // so it cannot be produced until this exists.
-        val subsets = usedFaces.associateWith { it.font.subset(it.usedGlyphs) }
+        val subsets = usedFaces.associateWith { it.subset() }
 
         // Only images that are actually on a page, and only JPEG: a PNG's bytes
         // are not raw samples and cannot be handed to a PDF image XObject, so the
@@ -605,149 +574,21 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
                 "/Kids [${pageNumbers.joinToString(" ") { "$it 0 R" }}] >>",
         )
 
-        for ((face, number) in fontNumbers) writeFont(writer, face, number, subsets.getValue(face))
+        for ((face, number) in fontNumbers) face.write(writer, number, subsets.getValue(face))
 
         for ((index, number) in imageNumbers) {
             val image = document.images[index]
-                writeImage(writer, number, image.bytes, image.mimeType, image.widthPx, image.heightPx)
+                writeImageXObject(writer, number, PdfImage(image.bytes, image.widthPx, image.heightPx))
         }
 
         writer.writeObject(catalog, "<< /Type /Catalog /Pages $pageTree 0 R >>")
         writer.finish(catalog)
     }
 
-    /**
-     * A composite (Type0) font with Identity-H encoding: the text is glyph
-     * numbers, which sidesteps every legacy single-byte encoding and lets one
-     * font serve any script the face covers. The ToUnicode map is what keeps the
-     * text copyable — without it a reader can show the document perfectly and
-     * still yield nonsense when you select it.
-     */
-    private fun writeFont(
-        writer: PdfObjectWriter,
-        face: Face,
-        number: Int,
-        subset: TrueTypeFont.Subset,
-    ) {
-        val descendant = writer.allocate()
-        val descriptor = writer.allocate()
-        val fontFile = writer.allocate()
-        val toUnicode = writer.allocate()
 
-        val tag = subsetTag(face.resourceName)
-        val name = "$tag+PdfMasterText"
 
-        writer.writeObject(
-            number,
-            "<< /Type /Font /Subtype /Type0 /BaseFont /${pdfName(name)} /Encoding /Identity-H " +
-                "/DescendantFonts [$descendant 0 R] /ToUnicode $toUnicode 0 R >>",
-        )
-
-        val widths = subset.oldToNewGlyph.entries
-            .filter { it.value != 0 }
-            .sortedBy { it.value }
-            .joinToString(" ") { "${it.value} [${face.font.advanceWidth(it.key)}]" }
-
-        writer.writeObject(
-            descendant,
-            "<< /Type /Font /Subtype /CIDFontType2 /BaseFont /${pdfName(name)} " +
-                "/CIDSystemInfo << /Registry (Adobe) /Ordering (Identity) /Supplement 0 >> " +
-                "/FontDescriptor $descriptor 0 R /DW 1000 /W [$widths] /CIDToGIDMap /Identity >>",
-        )
-
-        val flags = (if (face.font.isFixedPitch) 1 else 0) or 4 or
-            (if (face.font.italicAngle != 0) 64 else 32)
-        writer.writeObject(
-            descriptor,
-            "<< /Type /FontDescriptor /FontName /${pdfName(name)} /Flags $flags " +
-                "/FontBBox [${face.font.bounds.joinToString(" ")}] " +
-                "/ItalicAngle ${face.font.italicAngle} /Ascent ${face.font.ascender} " +
-                "/Descent ${face.font.descender} /CapHeight ${face.font.capHeight} " +
-                "/StemV 80 /FontFile2 $fontFile 0 R >>",
-        )
-
-        writer.writeStream(
-            fontFile,
-            "/Length1 ${subset.bytes.size}",
-            subset.bytes,
-            compress = true,
-        )
-
-        writer.writeStream(
-            toUnicode,
-            "",
-            toUnicodeCMap(face, subset).toByteArray(Charsets.ISO_8859_1),
-            compress = true,
-        )
-    }
-
-    private fun toUnicodeCMap(face: Face, subset: TrueTypeFont.Subset): String {
-        val mappings = subset.oldToNewGlyph.entries
-            .mapNotNull { (old, new) -> face.unicodeFor(old)?.let { new to it } }
-            .filter { it.first != 0 }
-            .sortedBy { it.first }
-
-        return buildString {
-            append("/CIDInit /ProcSet findresource begin\n12 dict begin\nbegincmap\n")
-            append("/CIDSystemInfo << /Registry (Adobe) /Ordering (UCS) /Supplement 0 >> def\n")
-            append("/CMapName /Adobe-Identity-UCS def\n/CMapType 2 def\n")
-            append("1 begincodespacerange\n<0000> <FFFF>\nendcodespacerange\n")
-            // The format allows at most 100 entries per block.
-            for (chunk in mappings.chunked(100)) {
-                append("${chunk.size} beginbfchar\n")
-                for ((cid, codePoint) in chunk) {
-                    append(String.format(java.util.Locale.US, "<%04X> <", cid))
-                    if (Character.charCount(codePoint) == 2) {
-                        val chars = Character.toChars(codePoint)
-                        append(String.format(java.util.Locale.US, "%04X%04X", chars[0].code, chars[1].code))
-                    } else {
-                        append(String.format(java.util.Locale.US, "%04X", codePoint))
-                    }
-                    append(">\n")
-                }
-                append("endbfchar\n")
-            }
-            append("endcmap\nCMapName currentdict /CMap defineresource pop\nend\nend\n")
-        }
-    }
-
-    private fun writeImage(
-        writer: PdfObjectWriter,
-        number: Int,
-        bytes: ByteArray,
-        mimeType: String,
-        widthPx: Int,
-        heightPx: Int,
-    ) {
-        // A JPEG goes in as it is — DCTDecode is a PDF filter, so the bytes are
-        // already in a form the reader understands. Anything else is re-encoded
-        // by the caller before it gets here.
-        val size = if (widthPx > 0 && heightPx > 0) widthPx to heightPx else jpegSize(bytes)
-        writer.writeStream(
-            number,
-            "/Type /XObject /Subtype /Image /Width ${size.first} /Height ${size.second} " +
-                "/ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode",
-            bytes,
-            compress = false,
-        )
-    }
 
     /** Reads a JPEG's dimensions out of its SOF marker, for images we were not told about. */
-    private fun jpegSize(bytes: ByteArray): Pair<Int, Int> {
-        var at = 2
-        while (at + 9 < bytes.size) {
-            if ((bytes[at].toInt() and 0xFF) != 0xFF) { at++; continue }
-            val marker = bytes[at + 1].toInt() and 0xFF
-            val length = ((bytes[at + 2].toInt() and 0xFF) shl 8) or (bytes[at + 3].toInt() and 0xFF)
-            if (marker in 0xC0..0xCF && marker != 0xC4 && marker != 0xC8 && marker != 0xCC) {
-                val height = ((bytes[at + 5].toInt() and 0xFF) shl 8) or (bytes[at + 6].toInt() and 0xFF)
-                val width = ((bytes[at + 7].toInt() and 0xFF) shl 8) or (bytes[at + 8].toInt() and 0xFF)
-                return width to height
-            }
-            at += 2 + length
-        }
-        return 1 to 1
-    }
 
     /** `r g b rg` with the channels as PDF reals in 0..1. */
     private fun fillColour(rgb: Int): String {
@@ -755,16 +596,6 @@ class DocumentPdfWriter(faces: PdfFontFaces) {
         return "${channel(16)} ${channel(8)} ${channel(0)} rg\n"
     }
 
-    private fun subsetTag(seed: String): String {
-        // Six uppercase letters, required to be unique per subset in a file.
-        val letters = StringBuilder()
-        var value = seed.hashCode().toLong() and 0xFFFFFF
-        repeat(6) {
-            letters.append('A' + (value % 26).toInt())
-            value /= 26
-        }
-        return letters.toString()
-    }
 
     private companion object {
         /** Only a fallback now: the document's own sheet is used when it has one. */

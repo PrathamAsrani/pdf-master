@@ -28,6 +28,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextRange
+import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -170,11 +172,18 @@ fun <T> SegmentedControl(
     }
 }
 
-/** Single-line text field on the blueprint surface. */
+/**
+ * Single-line text field on the blueprint surface.
+ *
+ * Takes a [TextFieldValue] so the caller can say where the cursor starts. A
+ * field opened with words already in it wants the cursor at the end: that is
+ * where anyone edits from, and a cursor parked at position zero makes the
+ * backspace key do nothing at all.
+ */
 @Composable
 fun BlueprintTextField(
-    value: String,
-    onValueChange: (String) -> Unit,
+    value: TextFieldValue,
+    onValueChange: (TextFieldValue) -> Unit,
     modifier: Modifier = Modifier,
     placeholder: String = "",
     textStyle: TextStyle = IndustryTheme.type.body,
@@ -208,7 +217,7 @@ fun BlueprintTextField(
     ) {
         leading?.invoke()
         Box(modifier = Modifier.weight(1f), contentAlignment = Alignment.CenterStart) {
-            if (value.isEmpty() && placeholder.isNotEmpty()) {
+            if (value.text.isEmpty() && placeholder.isNotEmpty()) {
                 Text(text = placeholder, style = textStyle, color = colors.ink(0.45f))
             }
             BasicTextField(
@@ -250,6 +259,44 @@ fun BlueprintTextField(
             }
         }
     }
+}
+
+/** The same field for callers that only care about the text. */
+@Composable
+fun BlueprintTextField(
+    value: String,
+    onValueChange: (String) -> Unit,
+    modifier: Modifier = Modifier,
+    placeholder: String = "",
+    textStyle: TextStyle = IndustryTheme.type.body,
+    leading: @Composable (() -> Unit)? = null,
+    imeAction: ImeAction = ImeAction.Done,
+    onImeAction: () -> Unit = {},
+    height: Dp = 44.dp,
+    password: Boolean = false,
+    showPasswordLabel: String = "",
+    hidePasswordLabel: String = "",
+) {
+    var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
+    if (field.text != value) field = field.copy(text = value, selection = TextRange(value.length))
+
+    BlueprintTextField(
+        value = field,
+        onValueChange = {
+            field = it
+            onValueChange(it.text)
+        },
+        modifier = modifier,
+        placeholder = placeholder,
+        textStyle = textStyle,
+        leading = leading,
+        imeAction = imeAction,
+        onImeAction = onImeAction,
+        height = height,
+        password = password,
+        showPasswordLabel = showPasswordLabel,
+        hidePasswordLabel = hidePasswordLabel,
+    )
 }
 
 /** A tappable row with a title, sub-line and hairline underneath. */

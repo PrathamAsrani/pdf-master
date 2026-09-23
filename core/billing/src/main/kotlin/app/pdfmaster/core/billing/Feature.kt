@@ -14,6 +14,9 @@ package app.pdfmaster.core.billing
  *    what people already have.
  */
 enum class Feature {
+    /** Add text, pictures, shapes and freehand marks to a PDF, and take them out again. */
+    EDIT_PDF,
+
     /** Searchable text layer in the exported PDF. */
     OCR_TEXT_LAYER,
 

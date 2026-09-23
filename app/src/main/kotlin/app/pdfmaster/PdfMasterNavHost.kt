@@ -14,6 +14,8 @@ import app.pdfmaster.core.design.IndustryTheme
 import app.pdfmaster.core.model.AppSettings
 import app.pdfmaster.feature.convert.ConvertRoute
 import app.pdfmaster.feature.convert.convertGraph
+import app.pdfmaster.feature.edit.EditRoute
+import app.pdfmaster.feature.edit.editGraph
 import app.pdfmaster.feature.home.FirstRunRoute
 import app.pdfmaster.feature.home.HomeRoute
 import app.pdfmaster.feature.home.homeGraph
@@ -71,6 +73,19 @@ fun PdfMasterNavHost(
         readerGraph(
             container = container,
             navController = navController,
+            onEditDocument = { id -> navController.navigate(EditRoute(id)) },
+        )
+
+        editGraph(
+            container = container,
+            navController = navController,
+            // The edited copy is a new document, so it opens in the reader and
+            // the editor is left behind rather than sitting under it.
+            onOpenDocument = { id ->
+                navController.navigate(ReaderRoute(id)) {
+                    popUpTo(ReaderRoute(id)) { inclusive = true }
+                }
+            },
         )
 
         convertGraph(

@@ -19,6 +19,9 @@ android {
 
 dependencies {
     implementation(libs.androidx.core.ktx)
+    // Play Billing: the only dependency in this project that opens a socket,
+    // and it carries a product id and a purchase token — never a document.
+    api(libs.androidx.billing.ktx)
     implementation(libs.kotlinx.serialization.json)
     testImplementation(libs.junit)
     testImplementation(libs.kotlinx.coroutines.test)

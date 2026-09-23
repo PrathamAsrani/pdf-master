@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edit_back">Back</string>
+    <string name="edit_close">Close</string>
+    <string name="edit_cancel">Cancel</string>
+    <string name="edit_undo">Undo</string>
+    <string name="edit_save">Save</string>
+    <string name="edit_saving">Saving…</string>
+    <string name="edit_unavailable">This document could not be opened for editing.</string>
+
+    <string name="edit_tool_text">Text</string>
+    <string name="edit_tool_draw">Draw</string>
+    <string name="edit_tool_shape">Shape</string>
+    <string name="edit_tool_image">Image</string>
+    <string name="edit_tool_erase">Erase</string>
+    <string name="edit_tool_pick">Pick</string>
+    <string name="edit_delete">Delete</string>
+
+    <string name="edit_colour">Colour</string>
+    <string name="edit_shape_rectangle">Rectangle</string>
+    <string name="edit_shape_ellipse">Ellipse</string>
+    <string name="edit_shape_line">Line</string>
+    <string name="edit_shape_arrow">Arrow</string>
+
+    <string name="edit_text_title">Add text</string>
+    <string name="edit_text_replace_title">Edit this text</string>
+    <string name="edit_text_edit_title">Edit text</string>
+    <string name="edit_text_save">Save</string>
+    <string name="edit_text_replace">Replace</string>
+    <string name="edit_hint_text">Tap the page to add · tap its text to edit</string>
+    <string name="edit_hint_selected">Drag to move · pinch or drag the corner to resize · tap twice to retype</string>
+    <string name="edit_hint_selected_object">Drag to move · pinch or drag the corner to resize</string>
+    <string name="edit_hint_pick">Tap any text on the page to take its colour</string>
+    <string name="edit_hint_default">Drag on the page to draw</string>
+    <string name="edit_text_hint">Type what the page should say</string>
+    <string name="edit_text_add">Add</string>
+
+    <string name="paywall_title_save">Keep this document</string>
+    <string name="paywall_title_screenshot">Keep this document</string>
+    <string name="paywall_price">%1$s to save it</string>
+    <string name="paywall_body">Saves this document to your phone. Save it again whenever you like — you only pay once for this document.</string>
+    <string name="paywall_free_note">Editing is free. Reading, scanning and converting stay free too.</string>
+    <string name="paywall_pay">Pay</string>
+    <string name="paywall_paying">Opening…</string>
+    <string name="paywall_not_now">Not now</string>
+    <string name="paywall_unavailable">Payment is not available on this device yet.</string>
+
+    <string name="edit_saved">Saved as %1$s</string>
+    <string name="edit_save_failed">That could not be saved.</string>
+</resources>

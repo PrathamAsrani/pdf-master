@@ -2,9 +2,18 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
-    <!-- No INTERNET permission. Deliberate: the app never talks to a network.
+    <!-- INTERNET is here for one reason: Google Play Billing. It carries a
+         product id and a purchase token and nothing else — no page, no file
+         name, no document content, ever. Everything else in this app still
+         works with the phone in airplane mode.
          Camera is optional so the app installs on devices without one. -->
+    <uses-permission android:name="android.permission.INTERNET" />
     <uses-permission android:name="android.permission.CAMERA" />
+
+    <!-- Lets the editor notice a capture that got through on Android 14+, so an
+         unpaid result can raise the paywall. Normal permission: no prompt, no
+         data collected, and it reports nothing but "a screenshot happened". -->
+    <uses-permission android:name="android.permission.DETECT_SCREEN_CAPTURE" />
     <uses-feature android:name="android.hardware.camera.any" android:required="false" />
 
     <!-- androidx.media3-common arrives through CameraX and merges this in. The

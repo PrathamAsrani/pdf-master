@@ -31,6 +31,12 @@ class FileStorage(private val context: Context) {
      */
     val unlockedDir: File get() = File(context.cacheDir, "unlocked").apply { mkdirs() }
 
+    /** Pictures placed into a document, kept for as long as the document is. */
+    val imagesDir: File get() = File(context.filesDir, "images").apply { mkdirs() }
+
+    fun newImageFile(extension: String = "img"): File =
+        File(imagesDir, "image_${System.currentTimeMillis()}_${(0..9999).random()}.$extension")
+
     fun newPageFile(extension: String = "jpg"): File =
         File(pagesDir, "page_${System.currentTimeMillis()}_${(0..9999).random()}.$extension")
 

@@ -32,6 +32,17 @@ class PdfPageRenderer(descriptor: ParcelFileDescriptor) : Closeable {
     }
 
     /**
+     * A page's size in PDF points, which is the space edits are stored in.
+     * `PdfRenderer` reports pages at 72 dpi, so a point is a pixel here.
+     */
+    fun sizePt(index: Int): Pair<Float, Float> = synchronized(this) {
+        if (closed) return 595f to 842f
+        renderer.openPage(index.coerceIn(0, renderer.pageCount - 1)).use { page ->
+            page.width.toFloat() to page.height.toFloat()
+        }
+    }
+
+    /**
      * Renders one page to a bitmap [targetWidthPx] wide, on white — a PDF page
      * with transparency would otherwise show the dark reader field through it.
      */

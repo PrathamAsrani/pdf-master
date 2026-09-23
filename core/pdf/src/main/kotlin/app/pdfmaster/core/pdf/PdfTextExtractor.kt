@@ -103,6 +103,10 @@ class PdfTextExtractor {
 
     // ---- one page's drawing instructions ------------------------------------
 
+    /** The runs of text on a page, for an editor that needs their geometry. */
+    internal fun pieces(graph: PdfObjectGraph, page: PdfDictionary): List<Piece> =
+        readPage(graph, page, mutableListOf())
+
     private fun readPage(
         graph: PdfObjectGraph,
         page: PdfDictionary,
@@ -137,8 +141,14 @@ class PdfTextExtractor {
     }
 
     /** One run of characters that was drawn at one place. */
-    private class Piece(
+    internal class Piece(
         val text: String,
+        /**
+         * The glyphs this piece was drawn from, each as what it reads. Kept
+         * because a reph is often a piece of its own, and only the line it
+         * belongs to can put it back where it was typed.
+         */
+        val units: List<String> = listOf(text),
         /** Position in the content stream, i.e. the order it was drawn in. */
         val order: Int,
         val x: Float,
@@ -376,7 +386,10 @@ class PdfTextExtractor {
             // real text and worth having, so only a clipping-only mode is skipped.
             if (renderMode == 7) return
             val encoding = font ?: return
-            val text = encoding.decode(bytes)
+            // Decoded glyph by glyph, so the script rules can see where each
+            // one ended — that boundary is what tells a conjunct from a reph.
+            val decoded = encoding.units(bytes)
+            val text = ScriptText.toLogicalOrder(decoded)
 
             val start = textPosition()
             val scale = sqrt(abs(start[0] * start[3] - start[1] * start[2]))
@@ -392,6 +405,7 @@ class PdfTextExtractor {
             if (text.isNotEmpty()) {
                 out += Piece(
                     text = text,
+                    units = decoded,
                     order = out.size,
                     x = start[4],
                     endX = textPosition()[4],
@@ -433,20 +447,7 @@ class PdfTextExtractor {
         // put a space glyph part-way inside the letter before it, and ordering
         // by that position drops the space into the middle of a word.
         val pieces = all.filter { it.text.isNotBlank() || it.text.length > 1 }
-        val sorted = pieces.sortedWith(compareByDescending<Piece> { it.y }.thenBy { it.x })
-        val lines = mutableListOf<Line>()
-        var current = mutableListOf<Piece>()
-
-        for (piece in sorted) {
-            val reference = current.firstOrNull()
-            if (reference == null || abs(piece.y - reference.y) <= reference.size * LINE_TOLERANCE) {
-                current += piece
-            } else {
-                lines += Line(inReadingOrder(current))
-                current = mutableListOf(piece)
-            }
-        }
-        if (current.isNotEmpty()) lines += Line(inReadingOrder(current))
+        val lines = groupIntoLines(pieces)
         if (lines.isEmpty()) return emptyList()
 
         val leftEdge = lines.minOfOrNull { it.left } ?: 0f
@@ -857,6 +858,34 @@ class PdfTextExtractor {
      * than that keeps the order it was drawn in, which is the order it was
      * written in.
      */
+    /**
+     * The pieces of a page gathered into the lines a reader sees.
+     *
+     * Shared with the editor, which needs the same lines with their geometry so
+     * a tap can land on one and change it. Doing it twice would mean two sets
+     * of rules for what a line is, and they would drift apart.
+     */
+    internal fun lines(graph: PdfObjectGraph, page: PdfDictionary): List<Line> =
+        groupIntoLines(pieces(graph, page).filter { it.text.isNotBlank() || it.text.length > 1 })
+
+    private fun groupIntoLines(pieces: List<Piece>): List<Line> {
+        val sorted = pieces.sortedWith(compareByDescending<Piece> { it.y }.thenBy { it.x })
+        val lines = mutableListOf<Line>()
+        var current = mutableListOf<Piece>()
+
+        for (piece in sorted) {
+            val reference = current.firstOrNull()
+            if (reference == null || abs(piece.y - reference.y) <= reference.size * LINE_TOLERANCE) {
+                current += piece
+            } else {
+                lines += Line(inReadingOrder(current))
+                current = mutableListOf(piece)
+            }
+        }
+        if (current.isNotEmpty()) lines += Line(inReadingOrder(current))
+        return lines
+    }
+
     private fun inReadingOrder(pieces: List<Piece>): List<Piece> {
         val threshold = (pieces.minOfOrNull { it.size } ?: 11f).times(OVERLAP_FRACTION)
             .coerceAtLeast(0.4f)
@@ -879,7 +908,31 @@ class PdfTextExtractor {
             .map { byPosition[it] }
     }
 
-    private class Line(private val pieces: List<Piece>) {
+    internal class Line(private val pieces: List<Piece>) {
+
+        /**
+         * The line broken where the gaps are too wide to be spaces.
+         *
+         * A paragraph wants the whole line; an editor wants the columns apart,
+         * because "Software Engineer" and the date at the other edge of the
+         * page are two different things to tap, and replacing one must not
+         * erase the other.
+         */
+        fun columns(): List<Line> {
+            val out = mutableListOf<MutableList<Piece>>()
+            var previousEnd = Float.NaN
+            for (piece in pieces) {
+                val gap = if (previousEnd.isNaN()) 0f else piece.x - previousEnd
+                if (out.isEmpty() || gap > piece.size * COLUMN_GAP) {
+                    out += mutableListOf(piece)
+                } else {
+                    out.last() += piece
+                }
+                previousEnd = maxOf(previousEnd.takeIf { !it.isNaN() } ?: piece.endX, piece.endX)
+            }
+            return out.map { Line(it) }
+        }
+
         val y: Float get() = pieces.firstOrNull()?.y ?: 0f
         val size: Float get() = pieces.maxOfOrNull { it.size } ?: 11f
         val left: Float get() = pieces.minOfOrNull { it.x } ?: 0f
@@ -892,6 +945,11 @@ class PdfTextExtractor {
             .maxByOrNull { it.value }?.key ?: 0
 
         val isBlank: Boolean get() = text.isBlank()
+
+        private companion object {
+            /** Three type sizes of white space is a column, not a word space. */
+            const val COLUMN_GAP = 3f
+        }
 
         /**
          * The line as runs, each keeping the size, weight and colour it was
@@ -940,7 +998,44 @@ class PdfTextExtractor {
             out
         }
 
-        val text: String by lazy { runs.joinToString("") { it.text } }
+        /**
+         * The line as it was written. Glyphs come off the page in drawing
+         * order, which for Devanagari and for right-to-left scripts is not the
+         * order anyone typed them in — see [ScriptText].
+         */
+        val text: String by lazy {
+            val drawn = runs.joinToString("") { it.text }
+            if (ScriptText.isRightToLeft(drawn)) {
+                reversedPieces()
+            } else {
+                // Reordered across the whole line, not piece by piece: a reph
+                // is frequently drawn as a piece of its own, and it belongs in
+                // front of a syllable that another piece drew. The gaps between
+                // pieces still become spaces, because most writers move the pen
+                // instead of drawing one.
+                ScriptText.toLogicalOrder(spacedUnits())
+            }
+        }
+
+        /** Every glyph of the line in order, with the measured gaps as spaces. */
+        private fun spacedUnits(): List<String> {
+            val out = mutableListOf<String>()
+            var previousEnd = Float.NaN
+            for (piece in pieces) {
+                val gap = if (previousEnd.isNaN()) 0f else piece.x - previousEnd
+                val alreadySpaced = (out.lastOrNull()?.endsWith(" ") ?: false) ||
+                    piece.text.startsWith(" ")
+                if (!previousEnd.isNaN() && !alreadySpaced && gap > piece.size * SPACE_GAP) {
+                    out += if (gap > piece.size * TAB_GAP_EMS) "\t" else " "
+                }
+                out += piece.units
+                previousEnd = piece.endX
+            }
+            return out
+        }
+
+        /** An Arabic or Hebrew line reads from the right, so its pieces do too. */
+        private fun reversedPieces(): String = pieces.reversed().joinToString("") { it.text }
 
         /** True when a tab was recovered, so the paragraph needs a tab stop. */
         val hasTab: Boolean get() = runs.any { it.text == "\t" }
@@ -1028,9 +1123,9 @@ class PdfTextExtractor {
 
 // ---- matrices ---------------------------------------------------------------
 
-private fun identity() = floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f)
+internal fun identity() = floatArrayOf(1f, 0f, 0f, 1f, 0f, 0f)
 
-private fun multiply(m: FloatArray, n: FloatArray) = floatArrayOf(
+internal fun multiply(m: FloatArray, n: FloatArray) = floatArrayOf(
     m[0] * n[0] + m[1] * n[2],
     m[0] * n[1] + m[1] * n[3],
     m[2] * n[0] + m[3] * n[2],

@@ -29,6 +29,7 @@ data class ReaderRoute(val documentId: String)
 fun NavGraphBuilder.readerGraph(
     container: AppContainer,
     navController: NavController,
+    onEditDocument: (String) -> Unit,
 ) {
     composable<ReaderRoute> { entry ->
         val route = entry.toRoute<ReaderRoute>()
@@ -60,6 +61,7 @@ fun NavGraphBuilder.readerGraph(
             onSubmitPassword = viewModel::submitPassword,
             onMenuAction = { action ->
                 when (action) {
+                    ReaderMenuAction.EDIT -> state.document?.let { onEditDocument(it.id) }
                     ReaderMenuAction.SHARE -> scope.launch {
                         viewModel.shareUri()?.let { uri ->
                             val intent = Intent(Intent.ACTION_SEND).apply {

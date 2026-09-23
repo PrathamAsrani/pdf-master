@@ -295,6 +295,86 @@ introduces sign-in — build them with the login screen, not after.
 The engineering plan lives in `CLAUDE.md` under **"Going paid"**; `:core:billing`
 already holds the seam, so the app side is additive.
 
+## 7b. Selling the editor: the in-app product (do this once)
+
+**Play Billing Library 8.0.0 or newer is mandatory.** Play rejects a release
+built against 7.x at upload with "must update to at least version 8.0.0". The
+version lives in `gradle/libs.versions.toml` (`billing = "8.0.0"`). Note that
+8.x changed `queryProductDetailsAsync` to hand back a `QueryProductDetailsResult`
+rather than a bare list — that is already handled in `PlayBillingPurchases`.
+
+
+The app sells one thing, per document saved from the editor: product id
+`export_edited_document`, ₹9 in India. Nothing in the app hard-codes a price —
+it asks Play and shows what Play says, in the viewer's own currency.
+
+**Play has to see a build that can sell before it lets you create a product.**
+So the order is: upload first, create the product second.
+
+1. **Upload a build containing the billing library** to any track — Internal
+   testing is fine and takes minutes. `dist/IntelliPDF-1.3.0-release.aab` is
+   that build. Until this is done, the In-app products page refuses to create
+   anything.
+2. **Play Console → your app → Monetise with Play → Products → In-app
+   products → Create product.**
+   - **Product ID**: `export_edited_document` — this must match
+     `PricingCatalog` exactly and **can never be changed or reused**.
+   - **Name**: "Save edited document" (shown on Google's payment sheet).
+   - **Description**: "Save this edited PDF to your phone."
+   - **Price**: set India to **₹9**, then use *Set prices for other countries*
+     so Google converts and rounds the rest. Google handles local tax.
+   - **Save**, then **Activate**. An inactive product cannot be bought.
+3. There is **no "consumable" switch in the Console**. Every in-app product is
+   a one-time product; what makes it repeatable is the app calling
+   `consumeAsync` after each purchase, which `PlayBillingPurchases` does. That
+   is the whole difference between pay-as-you-go and a one-off unlock.
+
+### The licensing key, and where it lives
+
+Receipts are checked against your app's public key before a credit is granted.
+
+1. **Play Console → your app → Monetise with Play → Monetisation setup.**
+2. Under **Licensing**, copy the **Base64-encoded RSA public key** — one long
+   line beginning `MII…`. (On older Console layouts it sits under *Development
+   tools → Services & APIs*.)
+3. Paste it into `PLAY_PUBLIC_KEY` in
+   `app/src/main/kotlin/app/pdfmaster/PdfMasterApp.kt`:
+
+   ```kotlin
+   private val PLAY_PUBLIC_KEY: String? = "MIIBIjANBgkqhkiG9w0BAQEFAAOC…"
+   ```
+
+   It is a *public* key: safe in the repository and safe in the APK. Without
+   it the app still works, but it trusts any receipt it is handed — never ship
+   a release that way.
+
+### Testing a purchase without paying
+
+A sideloaded APK can show the paywall but can never complete a purchase: Play
+only sells to a build it installed itself.
+
+1. **Play Console → Settings (account level) → License testing** → add the
+   Google accounts that should get free test purchases.
+2. Upload the bundle to **Internal testing**, add the same accounts as
+   testers, and install through the opt-in link on a device signed in with one
+   of them.
+3. Buying now shows Google's test card and completes without charging. The app
+   consumes the purchase, so the same account can buy it again immediately —
+   which is exactly what you want to test.
+4. Check the pending path too: choose a UPI method and leave it unapproved.
+   Nothing should unlock until the payment actually settles.
+
+### Store answers that change once this ships
+
+- **Store listing** gains the "In-app purchases" label automatically.
+- **Data safety**: the app still collects nothing. The purchase is between the
+  user and Google, and the only thing the app ever sees is a product id and a
+  purchase token, kept on the device. If a backend is added later — for
+  cross-device credits or for Cashfree — this answer must be revisited.
+- **Listing copy** must stop implying everything is free. Reading, scanning,
+  converting, cropping, reordering and exporting scans stay free; saving an
+  edited document costs ₹9.
+
 ## 8. Releasing an update
 
 ```bash

@@ -5,9 +5,17 @@ import app.pdfmaster.core.billing.AccountRepository
 import app.pdfmaster.core.billing.AnonymousAccountRepository
 import app.pdfmaster.core.billing.EntitlementRepository
 import app.pdfmaster.core.billing.FreeForeverEntitlements
+import app.pdfmaster.core.billing.NoPurchasesAvailable
+import app.pdfmaster.core.billing.PlayBillingPurchases
+import app.pdfmaster.core.billing.PurchaseCoordinator
+import app.pdfmaster.core.billing.WalletEntitlements
+import app.pdfmaster.core.billing.WalletStore
+import app.pdfmaster.core.data.SecureWalletStore
 import app.pdfmaster.core.data.AppContainer
+import app.pdfmaster.core.data.ApplyPdfEditsUseCase
 import app.pdfmaster.core.data.ConvertDocumentUseCase
 import app.pdfmaster.core.data.DocumentRepository
+import app.pdfmaster.core.data.PageTextUseCase
 import app.pdfmaster.core.data.DocumentTransfer
 import app.pdfmaster.core.data.ExportPdfUseCase
 import app.pdfmaster.core.data.FileStorage
@@ -53,11 +61,40 @@ class PdfMasterApp : Application(), AppContainer {
     override val wordDocuments: WordDocumentReader by lazy { WordDocumentReader(this, storage) }
     override val transfer: DocumentTransfer by lazy { DocumentTransfer(this, documents, storage) }
     override val unlockPdf: UnlockPdfUseCase by lazy { UnlockPdfUseCase(documents, unlockedDir = { storage.unlockedDir }) }
+    override val applyPdfEdits: ApplyPdfEditsUseCase by lazy {
+        ApplyPdfEditsUseCase(this, storage, documents, fontLibrary)
+    }
+    override val pageText: PageTextUseCase by lazy { PageTextUseCase(documents) }
 
-    // Free for everyone, nobody signed in. Swap these two lines — and nothing
-    // else — when the lifetime unlock ships. See "Going paid" in CLAUDE.md.
-    override val entitlements: EntitlementRepository by lazy { FreeForeverEntitlements() }
+    /**
+     * Pay-as-you-go through Google Play. The wallet is a signed local cache of
+     * what Play already knows; nobody is signed in to anything of ours.
+     *
+     * [PLAY_PUBLIC_KEY] is the app's licensing key from Play Console →
+     * Monetise with Play → Licensing. Until it is filled in, purchase receipts
+     * are not signature-checked — fine for a debug build, not for a release.
+     */
+    private val walletStore: WalletStore by lazy { SecureWalletStore(this, applicationScope) }
+
+    override val entitlements: EntitlementRepository by lazy {
+        if (billingActive) WalletEntitlements(walletStore, applicationScope) else FreeForeverEntitlements()
+    }
     override val account: AccountRepository by lazy { AnonymousAccountRepository() }
+    override val purchases: PurchaseCoordinator by lazy {
+        if (billingActive) {
+            PlayBillingPurchases(this, applicationScope, walletStore, PLAY_PUBLIC_KEY)
+        } else {
+            NoPurchasesAvailable()
+        }
+    }
+
+    /**
+     * Billing is live in release builds and off in debug ones, because a debug
+     * build is not installed from Play and so can buy nothing — leaving the
+     * paywall on would make the editor untestable. Set [PAYWALL_IN_DEBUG] to
+     * true to exercise the sheet on a device.
+     */
+    private val billingActive: Boolean get() = !BuildConfig.DEBUG || PAYWALL_IN_DEBUG
 
     override fun onCreate() {
         super.onCreate()
@@ -69,6 +106,18 @@ class PdfMasterApp : Application(), AppContainer {
             // Decrypted copies of protected PDFs live only while the reader has
             // one open; anything left over is from a session that was killed.
             storage.clearUnlockedCache()
+            // Banks anything bought while the app was closed, and anything a
+            // UPI payment settled after the sheet was dismissed.
+            (purchases as? PlayBillingPurchases)?.refresh()
         }
     }
 }
+
+/**
+ * The licensing public key, pasted from Play Console. Empty until the product
+ * exists there; see "Going paid" in CLAUDE.md.
+ */
+private val PLAY_PUBLIC_KEY: String? = null
+
+/** Turn on to see the paywall in a debug build. Purchases will not complete. */
+private const val PAYWALL_IN_DEBUG = false

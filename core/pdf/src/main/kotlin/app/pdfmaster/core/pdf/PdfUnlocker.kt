@@ -43,45 +43,9 @@ class PdfUnlocker {
     }
 
     private fun rewrite(graph: PdfObjectGraph): ByteArray {
-        val trailer = graph.trailer()
-        val root = trailer["Root"] as? PdfReference ?: error("No catalog")
-        val skipped = setOfNotNull((trailer["Encrypt"] as? PdfReference)?.number)
-
         val out = ByteArrayOutputStream()
-        val writer = PdfObjectWriter(out)
-        // Object numbers are kept as they are, so every reference in the file
-        // stays valid; a number with nothing behind it becomes a null object.
-        val highest = graph.objectNumbers.maxOrNull() ?: error("Empty file")
-        repeat(highest) { writer.allocate() }
-
-        for (number in 1..highest) {
-            val value = if (number in skipped) null else graph.object_(number)
-            when {
-                value is PdfStreamObject && name(value.dictionary["Type"]) in CONTAINERS ->
-                    writer.writeObject(number, "null")
-                value is PdfStreamObject -> writer.writeStream(
-                    number,
-                    serialize(PdfDictionary(value.dictionary.entries - "Length")).removeSurrounding("<<", ">>"),
-                    value.raw,
-                )
-                value != null -> writer.writeObject(number, serialize(value))
-                else -> writer.writeObject(number, "null")
-            }
-        }
-
-        val extra = buildString {
-            trailer["Info"]?.let { append("/Info ").append(serialize(it)).append(' ') }
-            trailer["ID"]?.let { append("/ID ").append(serialize(it)) }
-        }
-        writer.finish(root.number, extra)
+        PdfFileRewriter(graph).write(out)
         return out.toByteArray()
-    }
-
-    private fun name(value: PdfObject?) = (value as? PdfNameObject)?.name
-
-    private companion object {
-        /** Streams that exist only to hold other objects, rebuilt as loose objects and a plain xref. */
-        val CONTAINERS = setOf("ObjStm", "XRef")
     }
 }
 
