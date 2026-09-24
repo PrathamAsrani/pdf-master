@@ -15,12 +15,14 @@ import app.pdfmaster.core.data.AppContainer
 import app.pdfmaster.core.data.ApplyPdfEditsUseCase
 import app.pdfmaster.core.data.ConvertDocumentUseCase
 import app.pdfmaster.core.data.DocumentRepository
+import app.pdfmaster.core.data.OrganisePdfUseCase
 import app.pdfmaster.core.data.PageTextUseCase
 import app.pdfmaster.core.data.DocumentTransfer
 import app.pdfmaster.core.data.ExportPdfUseCase
 import app.pdfmaster.core.data.FileStorage
 import app.pdfmaster.core.data.SettingsRepository
 import app.pdfmaster.core.data.SystemFontLibrary
+import app.pdfmaster.core.data.DocumentThumbnails
 import app.pdfmaster.core.data.ThumbnailLoader
 import app.pdfmaster.core.data.UnlockPdfUseCase
 import app.pdfmaster.core.data.WordDocumentReader
@@ -41,6 +43,7 @@ class PdfMasterApp : Application(), AppContainer {
     override val documents: DocumentRepository by lazy { DocumentRepository(this, storage) }
     override val settings: SettingsRepository by lazy { SettingsRepository(this) }
     override val thumbnails: ThumbnailLoader by lazy { ThumbnailLoader() }
+    override val documentThumbnails: DocumentThumbnails by lazy { DocumentThumbnails(storage, documents) }
     override val exportPdf: ExportPdfUseCase by lazy { ExportPdfUseCase(storage, documents) }
 
     /**
@@ -65,6 +68,9 @@ class PdfMasterApp : Application(), AppContainer {
         ApplyPdfEditsUseCase(this, storage, documents, fontLibrary)
     }
     override val pageText: PageTextUseCase by lazy { PageTextUseCase(documents) }
+    override val organisePdf: OrganisePdfUseCase by lazy {
+        OrganisePdfUseCase(this, storage, documents)
+    }
 
     /**
      * Pay-as-you-go through Google Play. The wallet is a signed local cache of

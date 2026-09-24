@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+
+    <string name="merge_title">Merge PDFs</string>
+    <string name="merge_documents_sub">Pick the documents, then put them in order.</string>
+    <string name="merge_pages_title">Arrange pages</string>
+    <plurals name="merge_pages_sub_p">
+        <item quantity="one">%d page in the merged PDF.</item>
+        <item quantity="other">%d pages in the merged PDF.</item>
+    </plurals>
+    <string name="merge_pages_sub">%d pages, in this order. Tap one to move or remove it.</string>
+    <string name="merge_add_pdfs">Add PDFs</string>
+    <string name="merge_add_pictures">Add pictures</string>
+    <string name="merge_in_this_order">Documents, in this order</string>
+    <string name="merge_empty">Nothing chosen yet. Add two or more PDFs, or pictures to turn into pages.</string>
+    <string name="merge_page_count">%d pages</string>
+    <string name="merge_arrange_pages">Arrange the pages</string>
+    <string name="merge_save">Save %d pages as one PDF</string>
+    <string name="merge_move_back">Earlier</string>
+    <string name="merge_move_on">Later</string>
+    <string name="merge_remove_page">Remove</string>
+    <string name="merge_saved">Merged and saved.</string>
+
+    <string name="split_title">Split PDF</string>
+    <string name="split_sub">%1$s · %2$d pages</string>
+    <string name="split_how">How to split it</string>
+    <string name="split_mode_ranges">By range</string>
+    <string name="split_mode_every">Every page</string>
+    <string name="split_mode_chosen">Choose pages</string>
+    <string name="split_ranges_help">One PDF per range. Page numbers are inclusive, so 1-50 and 51-100 gives two files.</string>
+    <string name="split_every_help">One PDF per page. A %1$d-page document becomes %1$d files.</string>
+    <string name="split_chosen_help">One PDF holding exactly the pages you tick.</string>
+    <string name="split_from">From</string>
+    <string name="split_to">To</string>
+    <string name="split_add_range">Add another range</string>
+    <string name="split_remove_range">Remove</string>
+    <string name="split_run">Split into %d files</string>
+    <string name="split_run_one">Split into 1 file</string>
+    <string name="split_chosen_count">%d pages chosen</string>
+    <string name="split_saved">Split into %d files.</string>
+    <string name="split_single_page">This document has only one page, so there is nothing to split.</string>
+</resources>

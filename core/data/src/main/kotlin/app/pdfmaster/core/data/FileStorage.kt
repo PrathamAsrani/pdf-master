@@ -31,6 +31,12 @@ class FileStorage(private val context: Context) {
      */
     val unlockedDir: File get() = File(context.cacheDir, "unlocked").apply { mkdirs() }
 
+    /**
+     * Rendered first pages for the file list. A cache, not data: deleting the
+     * folder costs a re-render and nothing else.
+     */
+    val thumbnailsDir: File get() = File(context.cacheDir, "thumbnails").apply { mkdirs() }
+
     /** Pictures placed into a document, kept for as long as the document is. */
     val imagesDir: File get() = File(context.filesDir, "images").apply { mkdirs() }
 

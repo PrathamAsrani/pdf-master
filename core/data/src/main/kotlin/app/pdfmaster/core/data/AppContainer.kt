@@ -18,6 +18,9 @@ interface AppContainer {
     val documents: DocumentRepository
     val settings: SettingsRepository
     val thumbnails: ThumbnailLoader
+
+    /** First pages of saved documents, for the file list. */
+    val documentThumbnails: DocumentThumbnails
     val exportPdf: ExportPdfUseCase
     val convertDocument: ConvertDocumentUseCase
     val wordDocuments: WordDocumentReader
@@ -25,6 +28,9 @@ interface AppContainer {
     val unlockPdf: UnlockPdfUseCase
     val applyPdfEdits: ApplyPdfEditsUseCase
     val pageText: PageTextUseCase
+
+    /** Merging documents together and splitting one up. */
+    val organisePdf: OrganisePdfUseCase
 
     /**
      * The monetisation seam. Both are free/anonymous implementations today and

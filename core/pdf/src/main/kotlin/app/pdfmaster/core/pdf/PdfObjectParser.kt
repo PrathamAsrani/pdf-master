@@ -194,7 +194,7 @@ internal class PdfObjectGraph private constructor(private val data: ByteArray) {
         val pagesRoot = root?.let { dictionary(it["Pages"]) }
         val out = mutableListOf<PdfDictionary>()
         if (pagesRoot != null) {
-            walkPages(pagesRoot, out, HashSet(), inherited = emptyMap())
+            walkPages(pagesRoot, (root["Pages"] as? PdfReference)?.number, out, HashSet(), emptyMap(), 0)
         }
         if (out.isEmpty()) {
             // A file whose page tree is unusable still has page objects in it.
@@ -206,13 +206,27 @@ internal class PdfObjectGraph private constructor(private val data: ByteArray) {
         return out
     }
 
+    /**
+     * Walks the page tree, guarding against a cycle **by object number**.
+     *
+     * Not by dictionary value: [PdfDictionary] is a data class, so two pages
+     * that happen to hold the same entries are equal, and a value-keyed guard
+     * treats the second one as a loop and stops. Any document with two
+     * identical pages — a merged file, a scan of blank sheets — then reports
+     * one page and loses the rest, everywhere `pages()` is used.
+     */
     private fun walkPages(
         node: PdfDictionary,
+        number: Int?,
         out: MutableList<PdfDictionary>,
-        seen: MutableSet<PdfDictionary>,
+        seen: MutableSet<Int>,
         inherited: Map<String, PdfObject>,
+        depth: Int,
     ) {
-        if (!seen.add(node) || out.size > MAX_PAGES) return
+        if (number != null && !seen.add(number)) return
+        // A node written inline rather than referenced has no number to track,
+        // so depth is what stops a malformed file from recursing for ever.
+        if (depth > MAX_TREE_DEPTH || out.size > MAX_PAGES) return
         // Resources and MediaBox are inheritable: a page often carries neither
         // and expects to be given its parent's.
         val handDown = inherited.toMutableMap()
@@ -228,7 +242,7 @@ internal class PdfObjectGraph private constructor(private val data: ByteArray) {
         }
         for (kid in kids) {
             val child = dictionary(kid) ?: continue
-            walkPages(child, out, seen, handDown)
+            walkPages(child, (kid as? PdfReference)?.number, out, seen, handDown, depth + 1)
         }
     }
 
@@ -242,6 +256,9 @@ internal class PdfObjectGraph private constructor(private val data: ByteArray) {
 
     companion object {
         private const val MAX_PAGES = 10_000
+
+        /** Page trees are shallow; anything deeper is a damaged file. */
+        private const val MAX_TREE_DEPTH = 64
 
         /**
          * Reads a file's objects. With a [password], an encrypted file is

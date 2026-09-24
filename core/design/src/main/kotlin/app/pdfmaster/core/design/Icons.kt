@@ -161,6 +161,18 @@ object PmIcons {
         }
     }
 
+    /** A stack of sheets: the library of documents. */
+    val Files: ImageVector by lazy {
+        icon("Files") {
+            stroke {
+                moveTo(8f, 3f); lineTo(16f, 3f); lineTo(20f, 7f); lineTo(20f, 18f)
+                lineTo(8f, 18f); close()
+            }
+            stroke { moveTo(16f, 3f); lineTo(16f, 7f); lineTo(20f, 7f) }
+            stroke { moveTo(5f, 6f); lineTo(5f, 21f); lineTo(16f, 21f) }
+        }
+    }
+
     val Grid: ImageVector by lazy {
         icon("Grid") {
             stroke { moveTo(3f, 3f); lineTo(10f, 3f); lineTo(10f, 10f); lineTo(3f, 10f); close() }

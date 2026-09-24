@@ -3,6 +3,23 @@ package app.pdfmaster
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Scaffold
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.res.stringResource
+import androidx.navigation.NavDestination.Companion.hasRoute
+import androidx.navigation.NavGraph.Companion.findStartDestination
+import androidx.navigation.compose.currentBackStackEntryAsState
+import app.pdfmaster.core.design.PmIcons
+import app.pdfmaster.core.design.Tab
+import app.pdfmaster.core.design.TabBar
+import app.pdfmaster.feature.home.SettingsRoute
+import app.pdfmaster.feature.home.ToolsRoute
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
@@ -19,6 +36,9 @@ import app.pdfmaster.feature.edit.editGraph
 import app.pdfmaster.feature.home.FirstRunRoute
 import app.pdfmaster.feature.home.HomeRoute
 import app.pdfmaster.feature.home.homeGraph
+import app.pdfmaster.feature.organise.MergeRoute
+import app.pdfmaster.feature.organise.SplitRoute
+import app.pdfmaster.feature.organise.organiseGraph
 import app.pdfmaster.feature.reader.ReaderRoute
 import app.pdfmaster.feature.reader.readerGraph
 import app.pdfmaster.feature.scan.ScanGraphRoute
@@ -53,11 +73,65 @@ fun PdfMasterNavHost(
         }
     }
 
+    // The three top-level destinations. The bar is shown on these and nowhere
+    // else: a reader, a camera or a crop editor is a place you finish and leave,
+    // and a tab bar under it invites you to abandon what you were doing.
+    val entry by navController.currentBackStackEntryAsState()
+    val route = entry?.destination
+    val onATab = TAB_ROUTES.any { tab -> route?.hasRoute(tab) == true }
+
+    fun goToTab(destination: Any) {
+        navController.navigate(destination) {
+            // Switching tabs never stacks: each one returns to where it was,
+            // and the back button from any of them leaves the app rather than
+            // walking back through every tab that was ever touched.
+            popUpTo(navController.graph.findStartDestination().id) { saveState = true }
+            launchSingleTop = true
+            restoreState = true
+        }
+    }
+
+    Scaffold(
+        modifier = Modifier.fillMaxSize(),
+        containerColor = IndustryTheme.colors.bg,
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        bottomBar = {
+            AnimatedVisibility(
+                visible = onATab,
+                enter = fadeIn(tween(160)),
+                exit = fadeOut(tween(120)),
+            ) {
+                TabBar(
+                    tabs = listOf(
+                        Tab(
+                            label = stringResource(R.string.tab_files),
+                            icon = PmIcons.Files,
+                            selected = route?.hasRoute(HomeRoute::class) == true,
+                            onSelect = { goToTab(HomeRoute) },
+                        ),
+                        Tab(
+                            label = stringResource(R.string.tab_tools),
+                            icon = PmIcons.Grid,
+                            selected = route?.hasRoute(ToolsRoute::class) == true,
+                            onSelect = { goToTab(ToolsRoute) },
+                        ),
+                        Tab(
+                            label = stringResource(R.string.tab_settings),
+                            icon = PmIcons.Settings,
+                            selected = route?.hasRoute(SettingsRoute::class) == true,
+                            onSelect = { goToTab(SettingsRoute) },
+                        ),
+                    ),
+                )
+            }
+        },
+    ) { padding ->
     NavHost(
         navController = navController,
         startDestination = if (settings.firstRunComplete) HomeRoute else FirstRunRoute,
         modifier = Modifier
             .fillMaxSize()
+            .padding(bottom = padding.calculateBottomPadding())
             .background(IndustryTheme.colors.bg),
     ) {
         homeGraph(
@@ -68,6 +142,21 @@ fun PdfMasterNavHost(
             onStartScan = { navController.navigate(ScanGraphRoute) },
             onConvert = { navController.navigate(ConvertRoute) },
             onOpenWord = { source -> navController.navigate(WordRoute(source)) },
+            onMerge = { navController.navigate(MergeRoute) },
+            onSplit = { id -> navController.navigate(SplitRoute(id)) },
+        )
+
+        organiseGraph(
+            container = container,
+            navController = navController,
+            settings = settings,
+            onOpenDocument = { id ->
+                navController.navigate(ReaderRoute(id)) {
+                    // The merge screen has done its job; going back from the
+                    // result should reach the library, not the arranger.
+                    popUpTo(MergeRoute) { inclusive = true }
+                }
+            },
         )
 
         readerGraph(
@@ -112,4 +201,8 @@ fun PdfMasterNavHost(
             },
         )
     }
+    }
 }
+
+/** The destinations the tab bar belongs to, and the order it shows them in. */
+private val TAB_ROUTES = listOf(HomeRoute::class, ToolsRoute::class, SettingsRoute::class)

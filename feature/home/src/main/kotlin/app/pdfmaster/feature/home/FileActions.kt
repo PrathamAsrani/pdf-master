@@ -47,6 +47,7 @@ internal fun FileActionsSheet(
     onRename: () -> Unit,
     onShare: () -> Unit,
     onSaveAs: () -> Unit,
+    onSplit: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -89,6 +90,10 @@ internal fun FileActionsSheet(
             ActionRow(stringResource(R.string.actions_rename), PmIcons.Pencil, onRename)
             ActionRow(stringResource(R.string.actions_share), PmIcons.Share, onShare)
             ActionRow(stringResource(R.string.actions_save_as), PmIcons.Download, onSaveAs)
+            // Splitting belongs to a document that already exists, so it is
+            // offered here rather than on the Tools tab, where there would be
+            // nothing yet to split.
+            ActionRow(stringResource(R.string.actions_split), PmIcons.Grid, onSplit)
             ActionRow(stringResource(R.string.actions_delete), PmIcons.Trash, onDelete)
         }
     }

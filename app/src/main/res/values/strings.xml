@@ -2,4 +2,7 @@
 <resources>
     <string name="app_name">IntelliPDF</string>
     <string name="open_with_label">Open with IntelliPDF</string>
+    <string name="tab_files">Files</string>
+    <string name="tab_tools">Tools</string>
+    <string name="tab_settings">Settings</string>
 </resources>

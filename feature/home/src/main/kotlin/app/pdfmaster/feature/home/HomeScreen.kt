@@ -17,6 +17,15 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -45,13 +54,10 @@ import app.pdfmaster.core.model.PdfFile
 @Composable
 internal fun HomeScreen(
     state: HomeUiState,
-    onCreatePdf: () -> Unit,
-    onConvert: () -> Unit,
     onOpenDocument: (PdfFile) -> Unit,
     onFileActions: (PdfFile) -> Unit,
-    onOpenExternal: () -> Unit,
     onSearch: () -> Unit,
-    onSettings: () -> Unit,
+    thumbnail: suspend (PdfFile, Int) -> android.graphics.Bitmap?,
 ) {
     val colors = IndustryTheme.colors
     val space = IndustryTheme.space
@@ -78,14 +84,6 @@ internal fun HomeScreen(
                 ) {
                     PmIcon(PmIcons.Search, contentDescription = stringResource(R.string.home_search))
                 }
-                Box(
-                    modifier = Modifier
-                        .size(space.touch)
-                        .clickable(onClick = onSettings),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    PmIcon(PmIcons.Settings, contentDescription = stringResource(R.string.home_settings))
-                }
                 Spacer(Modifier.width(space.s2))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
@@ -105,17 +103,11 @@ internal fun HomeScreen(
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
                 start = space.screen,
                 end = space.screen,
-                top = space.s6,
+                top = space.s4,
                 bottom = space.s8,
             ),
         ) {
             item {
-                ImagesToPdfCard(onClick = onCreatePdf)
-                Spacer(Modifier.height(space.s4))
-                OpenFileRow(onClick = onOpenExternal)
-                Spacer(Modifier.height(space.s3))
-                ConvertRow(onClick = onConvert)
-                Spacer(Modifier.height(space.s8))
                 SectionLabel(text = stringResource(R.string.home_recent_files))
                 Spacer(Modifier.height(space.s3))
                 Hairline()
@@ -136,110 +128,11 @@ internal fun HomeScreen(
                         document = document,
                         onClick = { onOpenDocument(document) },
                         onLongClick = { onFileActions(document) },
+                        thumbnail = thumbnail,
                     )
                 }
             }
         }
-    }
-}
-
-/** The one solid-ish object on the home screen: the primary route into the app. */
-@Composable
-private fun ImagesToPdfCard(onClick: () -> Unit) {
-    val colors = IndustryTheme.colors
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .blueprint(colors.divider, cornerColor = colors.ink(0.55f))
-            .clickable(onClick = onClick)
-            .padding(22.dp),
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
-            PageGlyph(filled = false)
-            PageGlyph(filled = false)
-            PageGlyph(filled = true)
-        }
-        Spacer(Modifier.height(IndustryTheme.space.s6))
-        Text(
-            text = stringResource(R.string.home_card_title).uppercase(),
-            style = IndustryTheme.type.title,
-            color = colors.text,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = stringResource(R.string.home_card_sub),
-            style = IndustryTheme.type.bodySmall,
-            color = colors.neutral700,
-        )
-    }
-}
-
-@Composable
-private fun PageGlyph(filled: Boolean) {
-    val colors = IndustryTheme.colors
-    Box(
-        modifier = Modifier
-            .width(22.dp)
-            .height(29.dp)
-            .then(
-                if (filled) {
-                    Modifier.background(colors.accent)
-                } else {
-                    Modifier.blueprint(colors.ink(0.45f), corners = false)
-                }
-            ),
-    )
-}
-
-/**
- * Reading a PDF is half the app, so the route to a file that already exists on
- * the device sits on the home screen rather than behind a menu.
- */
-
-
-@Composable
-private fun ConvertRow(onClick: () -> Unit) {
-    val colors = IndustryTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .blueprint(colors.divider, corners = false)
-            .clickable(onClick = onClick)
-            .padding(horizontal = IndustryTheme.space.s4, vertical = IndustryTheme.space.s4),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(IndustryTheme.space.s4),
-    ) {
-        PmIcon(PmIcons.FileText, tint = colors.accent700, size = 18.dp)
-        Text(
-            text = stringResource(R.string.home_convert).uppercase(),
-            style = IndustryTheme.type.labelLarge,
-            color = colors.text,
-        )
-        Spacer(Modifier.weight(1f))
-        PmIcon(PmIcons.ChevronRight, tint = colors.accent700, size = 18.dp)
-    }
-}
-
-@Composable
-private fun OpenFileRow(onClick: () -> Unit) {
-    val colors = IndustryTheme.colors
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .blueprint(colors.divider, corners = false)
-            .clickable(onClick = onClick)
-            .padding(horizontal = IndustryTheme.space.s4, vertical = IndustryTheme.space.s4),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(IndustryTheme.space.s4),
-    ) {
-        PmIcon(PmIcons.FileText, tint = colors.accent700, size = 18.dp)
-        Text(
-            text = stringResource(R.string.home_open_a_file).uppercase(),
-            style = IndustryTheme.type.labelLarge,
-            color = colors.text,
-        )
-        Spacer(Modifier.weight(1f))
-        PmIcon(PmIcons.ChevronRight, tint = colors.accent700, size = 18.dp)
     }
 }
 
@@ -248,6 +141,7 @@ private fun FileRow(
     document: PdfFile,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
+    thumbnail: suspend (PdfFile, Int) -> android.graphics.Bitmap?,
 ) {
     val colors = IndustryTheme.colors
     Column {
@@ -259,13 +153,7 @@ private fun FileRow(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(IndustryTheme.space.s4),
         ) {
-            Box(
-                modifier = Modifier
-                    .width(34.dp)
-                    .height(44.dp)
-                    .stripes(colors.accent200)
-                    .blueprint(colors.divider, corners = false),
-            )
+            PagePreview(document = document, thumbnail = thumbnail)
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = document.name.removeSuffix(".pdf"),
@@ -288,12 +176,61 @@ private fun FileRow(
                     overflow = TextOverflow.Ellipsis,
                 )
             }
-            Text(
-                text = stringResource(R.string.home_open).uppercase(),
-                style = IndustryTheme.type.labelLarge,
-                color = colors.accent700,
-            )
+            PmIcon(PmIcons.ChevronRight, tint = colors.accent700, size = 18.dp)
         }
         Hairline()
     }
 }
+
+/**
+ * The document's own first page.
+ *
+ * Rendered off the main thread and cached, so scrolling never waits on one.
+ * Until it arrives — and for good, on a file that cannot be rendered, such as
+ * one still locked behind a password — the striped blueprint mark stands in its
+ * place. The picture fades in rather than appearing, because a list of rows
+ * popping one at a time as the renders land is the most obvious way to look
+ * cheap.
+ */
+@Composable
+private fun PagePreview(
+    document: PdfFile,
+    thumbnail: suspend (PdfFile, Int) -> android.graphics.Bitmap?,
+) {
+    val colors = IndustryTheme.colors
+    val density = LocalDensity.current
+    val widthPx = with(density) { PREVIEW_WIDTH.roundToPx() }
+
+    val page by produceState<android.graphics.Bitmap?>(initialValue = null, document.id, widthPx) {
+        value = runCatching { thumbnail(document, widthPx) }.getOrNull()
+    }
+    val fade by animateFloatAsState(
+        targetValue = if (page != null) 1f else 0f,
+        animationSpec = tween(durationMillis = 220),
+        label = "thumbnailFade",
+    )
+
+    Box(
+        modifier = Modifier
+            .width(PREVIEW_WIDTH)
+            .height(PREVIEW_HEIGHT)
+            .background(colors.bg)
+            .stripes(colors.accent200),
+    ) {
+        page?.let { bitmap ->
+            Image(
+                bitmap = bitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                alignment = Alignment.TopCenter,
+                modifier = Modifier.fillMaxSize().alpha(fade),
+            )
+        }
+        // The hairline sits above the picture, so every row has the same edge
+        // whether its page rendered or not.
+        Box(modifier = Modifier.fillMaxSize().blueprint(colors.divider, corners = false))
+    }
+}
+
+private val PREVIEW_WIDTH = 38.dp
+private val PREVIEW_HEIGHT = 50.dp

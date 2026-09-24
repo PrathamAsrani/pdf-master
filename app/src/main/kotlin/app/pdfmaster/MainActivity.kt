@@ -19,6 +19,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import app.pdfmaster.core.design.IndustryTheme
+import androidx.compose.ui.Alignment
+import app.pdfmaster.core.design.PdfMasterLockup
+import androidx.compose.ui.unit.dp
 import app.pdfmaster.core.design.PdfMasterTheme
 import app.pdfmaster.core.model.AppSettings
 import app.pdfmaster.core.model.ThemeMode
@@ -51,11 +54,18 @@ class MainActivity : ComponentActivity() {
                 // rather than showing first-run and yanking it away.
                 val loaded = settings
                 if (loaded == null) {
+                    // The mark, not an empty rectangle. Reading the stored
+                    // settings takes a moment on a cold start, and a blank
+                    // screen in that moment is the first thing anyone sees of
+                    // this app.
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
                             .background(IndustryTheme.colors.bg),
-                    )
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        PdfMasterLockup(markSize = 44.dp)
+                    }
                 } else {
                     PdfMasterNavHost(
                         container = container,

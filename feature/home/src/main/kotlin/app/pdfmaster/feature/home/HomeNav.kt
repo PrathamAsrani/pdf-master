@@ -33,6 +33,9 @@ object FirstRunRoute
 object HomeRoute
 
 @Serializable
+object ToolsRoute
+
+@Serializable
 object SearchRoute
 
 @Serializable
@@ -57,6 +60,8 @@ fun NavGraphBuilder.homeGraph(
     onStartScan: () -> Unit,
     onConvert: () -> Unit,
     onOpenWord: (String) -> Unit,
+    onMerge: () -> Unit,
+    onSplit: (String) -> Unit,
 ) {
     composable<FirstRunRoute> {
         val viewModel = homeViewModel(container)
@@ -128,13 +133,10 @@ fun NavGraphBuilder.homeGraph(
 
         HomeScreen(
             state = state,
-            onCreatePdf = onStartScan,
-            onConvert = onConvert,
             onOpenDocument = { onOpenDocument(it.id) },
             onFileActions = { actionsFor = it },
-            onOpenExternal = { openFileLauncher.launch(OPENABLE_TYPES) },
             onSearch = { navController.navigate(SearchRoute) },
-            onSettings = { navController.navigate(SettingsRoute) },
+            thumbnail = container.documentThumbnails::thumbnail,
         )
 
         openError?.let { message ->
@@ -163,6 +165,7 @@ fun NavGraphBuilder.homeGraph(
                     saveAsFor = document.id
                     saveAsLauncher.launch(document.name)
                 },
+                onSplit = { actionsFor = null; onSplit(document.id) },
                 onDelete = { actionsFor = null; deleteFor = document },
                 onDismiss = { actionsFor = null },
             )
@@ -191,6 +194,42 @@ fun NavGraphBuilder.homeGraph(
         }
     }
 
+    composable<ToolsRoute> {
+        val context = LocalContext.current
+        val scope = androidx.compose.runtime.rememberCoroutineScope()
+        var openError by remember { mutableStateOf<String?>(null) }
+
+        val openFileLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    when (container.convertDocument.inspect(uri)) {
+                        DocumentFormat.PDF ->
+                            container.documents.importExternal(uri)
+                                ?.let { onOpenDocument(it.id) }
+                                ?: run { openError = "That PDF could not be opened." }
+
+                        DocumentFormat.DOCX, DocumentFormat.DOC -> onOpenWord(uri.toString())
+
+                        null -> openError = "That file is not a PDF or a Word document."
+                    }
+                }
+            }
+        }
+
+        ToolsScreen(
+            onCreatePdf = onStartScan,
+            onOpenExternal = { openFileLauncher.launch(OPENABLE_TYPES) },
+            onConvert = onConvert,
+            onMerge = onMerge,
+        )
+
+        openError?.let { message ->
+            MessageDialog(message = message, onDismiss = { openError = null })
+        }
+    }
+
     composable<SearchRoute> {
         val viewModel = homeViewModel(container)
         val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -215,7 +254,6 @@ fun NavGraphBuilder.homeGraph(
             onQuality = viewModel::setDefaultQuality,
             onTheme = viewModel::setThemeMode,
             onAbout = { navController.navigate(AboutRoute) },
-            onBack = { navController.popBackStack() },
         )
     }
 

@@ -41,7 +41,7 @@ internal fun SettingsScreen(
     onQuality: (Quality) -> Unit,
     onTheme: (ThemeMode) -> Unit,
     onAbout: () -> Unit,
-    onBack: () -> Unit,
+    onBack: (() -> Unit)? = null,
 ) {
     val colors = IndustryTheme.colors
     val space = IndustryTheme.space
@@ -52,10 +52,17 @@ internal fun SettingsScreen(
             .background(colors.bg)
             .statusBarsPadding(),
     ) {
+        // As a tab there is nowhere to go back to, so no back button is drawn.
         ScreenHeader(
             title = stringResource(R.string.settings_title),
-            leading = {
-                GhostButton(text = stringResource(R.string.back), onClick = onBack, leading = PmIcons.ArrowLeft)
+            leading = onBack?.let { back ->
+                {
+                    GhostButton(
+                        text = stringResource(R.string.back),
+                        onClick = back,
+                        leading = PmIcons.ArrowLeft,
+                    )
+                }
             },
         )
 
@@ -64,34 +71,45 @@ internal fun SettingsScreen(
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = space.screen, vertical = space.s6),
         ) {
-            SectionLabel(text = stringResource(R.string.settings_page_size))
-            Spacer(Modifier.height(space.s3))
-            SegmentedControl(
-                options = PageSize.entries.toList(),
-                selected = settings.defaultPageSize,
-                onSelect = onPageSize,
-                label = { it.label },
-            )
+            // Appearance first: it is what most people open this screen for,
+            // and it is the one setting whose effect is visible immediately.
+            Setting(
+                label = stringResource(R.string.settings_theme),
+                help = stringResource(R.string.settings_theme_help),
+            ) {
+                SegmentedControl(
+                    options = ThemeMode.entries.toList(),
+                    selected = settings.themeMode,
+                    onSelect = onTheme,
+                    label = { it.label },
+                )
+            }
 
             Spacer(Modifier.height(space.s8))
-            SectionLabel(text = stringResource(R.string.settings_quality))
-            Spacer(Modifier.height(space.s3))
-            SegmentedControl(
-                options = Quality.entries.toList(),
-                selected = settings.defaultQuality,
-                onSelect = onQuality,
-                label = { it.label },
-            )
+            Setting(
+                label = stringResource(R.string.settings_page_size),
+                help = stringResource(R.string.settings_page_size_help),
+            ) {
+                SegmentedControl(
+                    options = PageSize.entries.toList(),
+                    selected = settings.defaultPageSize,
+                    onSelect = onPageSize,
+                    label = { it.label },
+                )
+            }
 
             Spacer(Modifier.height(space.s8))
-            SectionLabel(text = stringResource(R.string.settings_theme))
-            Spacer(Modifier.height(space.s3))
-            SegmentedControl(
-                options = ThemeMode.entries.toList(),
-                selected = settings.themeMode,
-                onSelect = onTheme,
-                label = { it.label },
-            )
+            Setting(
+                label = stringResource(R.string.settings_quality),
+                help = stringResource(R.string.settings_quality_help),
+            ) {
+                SegmentedControl(
+                    options = Quality.entries.toList(),
+                    selected = settings.defaultQuality,
+                    onSelect = onQuality,
+                    label = { it.label },
+                )
+            }
 
             Spacer(Modifier.height(space.s8))
             SectionLabel(text = stringResource(R.string.settings_storage))
@@ -133,6 +151,31 @@ internal fun SettingsScreen(
 }
 
 /** 21 About & privacy. The promises in plain words, no legal wall, no links. */
+/**
+ * A setting: its name, one line saying what it does, then the control.
+ *
+ * The help line is the point. A bare label and three buttons make someone
+ * choose between words whose consequence they have to guess at, and "Balanced"
+ * means nothing to anyone who has not read the code.
+ */
+@Composable
+private fun Setting(
+    label: String,
+    help: String,
+    control: @Composable () -> Unit,
+) {
+    val space = IndustryTheme.space
+    SectionLabel(text = label)
+    Spacer(Modifier.height(space.s1))
+    Text(
+        text = help,
+        style = IndustryTheme.type.bodySmall,
+        color = IndustryTheme.colors.neutral700,
+    )
+    Spacer(Modifier.height(space.s3))
+    control()
+}
+
 @Composable
 internal fun AboutScreen(onBack: () -> Unit) {
     val colors = IndustryTheme.colors

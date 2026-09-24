@@ -201,6 +201,8 @@ fun BlueprintTextField(
     /** Labels for the eye, so the module holding the strings supplies them. */
     showPasswordLabel: String = "",
     hidePasswordLabel: String = "",
+    /** Asks for the number pad. For page numbers, quantities and the like. */
+    numeric: Boolean = false,
 ) {
     val colors = IndustryTheme.colors
     // Revealing lasts as long as the field is on screen and never leaves it.
@@ -228,7 +230,11 @@ fun BlueprintTextField(
                 cursorBrush = SolidColor(colors.accent),
                 keyboardOptions = KeyboardOptions(
                     imeAction = imeAction,
-                    keyboardType = if (password) KeyboardType.Password else KeyboardType.Unspecified,
+                    keyboardType = when {
+                        password -> KeyboardType.Password
+                        numeric -> KeyboardType.Number
+                        else -> KeyboardType.Unspecified
+                    },
                     autoCorrectEnabled = !password,
                 ),
                 visualTransformation = if (password && !revealed) {
@@ -276,6 +282,7 @@ fun BlueprintTextField(
     password: Boolean = false,
     showPasswordLabel: String = "",
     hidePasswordLabel: String = "",
+    numeric: Boolean = false,
 ) {
     var field by remember { mutableStateOf(TextFieldValue(value, TextRange(value.length))) }
     if (field.text != value) field = field.copy(text = value, selection = TextRange(value.length))
@@ -296,6 +303,7 @@ fun BlueprintTextField(
         password = password,
         showPasswordLabel = showPasswordLabel,
         hidePasswordLabel = hidePasswordLabel,
+        numeric = numeric,
     )
 }
 

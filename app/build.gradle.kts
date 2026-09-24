@@ -13,8 +13,8 @@ android {
         applicationId = "app.pdfmaster"
         minSdk = 26
         targetSdk = 36
-        versionCode = 13
-        versionName = "1.4.3"
+        versionCode = 15
+        versionName = "1.6.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -77,6 +77,7 @@ dependencies {
     implementation(project(":feature:convert"))
     implementation(project(":feature:edit"))
     implementation(project(":feature:word"))
+    implementation(project(":feature:organise"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)
