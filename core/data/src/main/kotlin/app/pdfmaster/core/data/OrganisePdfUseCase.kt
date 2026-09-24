@@ -42,6 +42,12 @@ sealed interface SplitPlan {
 
     /** One document holding exactly these one-based page numbers. */
     data class Chosen(val pageNumbers: Set<Int>) : SplitPlan
+
+    /**
+     * A fixed number of documents, with every page put in one of them.
+     * [fileOfPage] is indexed by zero-based page and holds a zero-based file.
+     */
+    data class IntoFiles(val fileCount: Int, val fileOfPage: List<Int>) : SplitPlan
 }
 
 /**
@@ -132,6 +138,19 @@ class OrganisePdfUseCase(
                         SplitPlans.ranges(pageCount, plan.ranges.map { (it.first - 1)..(it.last - 1) })
                     SplitPlan.EveryPage -> SplitPlans.everyPage(pageCount)
                     is SplitPlan.Chosen -> SplitPlans.chosen(pageCount, plan.pageNumbers.map { it - 1 })
+                    is SplitPlan.IntoFiles -> {
+                        require(SplitPlans.fileCountFits(pageCount, plan.fileCount)) {
+                            "A $pageCount-page document can make between 1 and $pageCount files."
+                        }
+                        require(
+                            SplitPlans.everyFileUsed(pageCount, plan.fileCount) {
+                                plan.fileOfPage.getOrElse(it) { 0 }
+                            }
+                        ) { "Every file needs at least one page." }
+                        SplitPlans.intoFiles(pageCount, plan.fileCount) {
+                            plan.fileOfPage.getOrElse(it) { 0 }
+                        }
+                    }
                 }
                 require(groups.isNotEmpty()) { "That would not produce any pages." }
 

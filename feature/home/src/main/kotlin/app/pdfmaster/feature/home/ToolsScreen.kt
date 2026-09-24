@@ -42,6 +42,7 @@ internal fun ToolsScreen(
     onOpenExternal: () -> Unit,
     onConvert: () -> Unit,
     onMerge: () -> Unit,
+    onSplit: () -> Unit,
 ) {
     val colors = IndustryTheme.colors
     val space = IndustryTheme.space
@@ -81,6 +82,13 @@ internal fun ToolsScreen(
                 title = stringResource(R.string.tools_merge),
                 body = stringResource(R.string.tools_merge_body),
                 onClick = onMerge,
+            )
+            Spacer(Modifier.height(space.s4))
+            ToolCard(
+                icon = PmIcons.Crop,
+                title = stringResource(R.string.tools_split),
+                body = stringResource(R.string.tools_split_body),
+                onClick = onSplit,
             )
             Spacer(Modifier.height(space.s4))
             ToolCard(

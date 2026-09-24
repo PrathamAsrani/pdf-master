@@ -2,6 +2,9 @@ package app.pdfmaster.feature.organise
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -34,6 +37,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import app.pdfmaster.core.design.BlueprintTextField
@@ -63,6 +67,9 @@ internal fun SplitScreen(
     onAddRange: () -> Unit,
     onRemoveRange: (Int) -> Unit,
     onTogglePage: (Int) -> Unit,
+    onFileCount: (String) -> Unit,
+    onPaintWith: (Int) -> Unit,
+    onAssignPage: (Int) -> Unit,
     onRun: () -> Unit,
     onBack: () -> Unit,
     page: suspend (Int, Int) -> android.graphics.Bitmap?,
@@ -79,7 +86,11 @@ internal fun SplitScreen(
             ScreenHeader(
                 title = stringResource(R.string.split_title),
                 subtitle = state.document?.let {
-                    stringResource(R.string.split_sub, it.name.removeSuffix(".pdf"), state.pageCount)
+                    stringResource(
+                        R.string.split_subtitle,
+                        it.name.removeSuffix(".pdf"),
+                        state.pageCount,
+                    )
                 },
                 leading = {
                     GhostButton(text = stringResource(R.string.back), onClick = onBack, leading = PmIcons.ArrowLeft)
@@ -100,25 +111,18 @@ internal fun SplitScreen(
                     Column(modifier = Modifier.padding(horizontal = space.screen, vertical = space.s4)) {
                         SectionLabel(text = stringResource(R.string.split_how))
                         Spacer(Modifier.height(space.s3))
-                        // Resolved up here: SegmentedControl's label is a plain
-                        // function and cannot call stringResource itself.
-                        val modeLabels = mapOf(
-                            SplitMode.RANGES to stringResource(R.string.split_mode_ranges),
-                            SplitMode.EVERY_PAGE to stringResource(R.string.split_mode_every),
-                            SplitMode.CHOSEN to stringResource(R.string.split_mode_chosen),
-                        )
-                        SegmentedControl(
-                            options = SplitMode.entries.toList(),
-                            selected = state.mode,
-                            onSelect = onMode,
-                            label = { modeLabels[it].orEmpty() },
-                        )
+                        // Four modes will not fit one segmented row without
+                        // truncating their labels, and a truncated label on the
+                        // control that decides what the feature does is the one
+                        // place it must not happen. Two rows of two instead.
+                        ModeTiles(selected = state.mode, onSelect = onMode)
                         Spacer(Modifier.height(space.s3))
                         Text(
                             text = when (state.mode) {
                                 SplitMode.RANGES -> stringResource(R.string.split_ranges_help)
                                 SplitMode.EVERY_PAGE -> stringResource(R.string.split_every_help, state.pageCount)
                                 SplitMode.CHOSEN -> stringResource(R.string.split_chosen_help)
+                                SplitMode.INTO_FILES -> stringResource(R.string.split_into_help, state.pageCount)
                             },
                             style = IndustryTheme.type.bodySmall,
                             color = colors.neutral700,
@@ -140,6 +144,13 @@ internal fun SplitScreen(
                             onToggle = onTogglePage,
                             page = page,
                         )
+                        SplitMode.INTO_FILES -> IntoFilesEditor(
+                            state = state,
+                            onFileCount = onFileCount,
+                            onPaintWith = onPaintWith,
+                            onAssignPage = onAssignPage,
+                            page = page,
+                        )
                     }
                 }
             }
@@ -159,6 +170,256 @@ internal fun SplitScreen(
                 )
             }
         }
+    }
+}
+
+/** The four modes, two to a row, each label shown in full. */
+@Composable
+private fun ModeTiles(selected: SplitMode, onSelect: (SplitMode) -> Unit) {
+    val space = IndustryTheme.space
+    val labels = listOf(
+        SplitMode.RANGES to stringResource(R.string.split_mode_ranges),
+        SplitMode.EVERY_PAGE to stringResource(R.string.split_mode_every),
+        SplitMode.CHOSEN to stringResource(R.string.split_mode_chosen),
+        SplitMode.INTO_FILES to stringResource(R.string.split_mode_into),
+    )
+    Column(verticalArrangement = Arrangement.spacedBy(space.s2)) {
+        labels.chunked(2).forEach { row ->
+            Row(horizontalArrangement = Arrangement.spacedBy(space.s2)) {
+                row.forEach { (mode, label) ->
+                    ModeTile(
+                        label = label,
+                        selected = mode == selected,
+                        onClick = { onSelect(mode) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ModeTile(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val colors = IndustryTheme.colors
+    val tint by animateColorAsState(
+        targetValue = if (selected) colors.bg else colors.text,
+        animationSpec = tween(160),
+        label = "modeTint",
+    )
+    Box(
+        modifier = modifier
+            .height(40.dp)
+            .then(
+                // The chosen mode is the one filled object here, which is the
+                // same language the primary button uses.
+                if (selected) Modifier.background(colors.accent)
+                else Modifier.blueprint(colors.divider, corners = false)
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = label.uppercase(), style = IndustryTheme.type.label, color = tint)
+    }
+}
+
+/**
+ * Multi-split: how many documents, then which page goes in which.
+ *
+ * The count is asked for first because it decides everything after it, and it
+ * is checked as it is typed — more files than pages, or none at all, is refused
+ * on the spot rather than at the end when the work is done.
+ *
+ * Assignment works like a paint bucket: pick the file being filled, then tap
+ * pages into it. Cycling a page through every file on tap would be fewer parts
+ * but unusable at ten files, and the pages start dealt out evenly so a document
+ * can be split in two taps without assigning anything at all.
+ */
+@Composable
+private fun IntoFilesEditor(
+    state: SplitUiState,
+    onFileCount: (String) -> Unit,
+    onPaintWith: (Int) -> Unit,
+    onAssignPage: (Int) -> Unit,
+    page: suspend (Int, Int) -> android.graphics.Bitmap?,
+) {
+    val colors = IndustryTheme.colors
+    val space = IndustryTheme.space
+
+    Column(modifier = Modifier.fillMaxSize()) {
+        Row(
+            modifier = Modifier.padding(horizontal = space.screen, vertical = space.s3),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(space.s3),
+        ) {
+            Text(
+                text = stringResource(R.string.split_how_many),
+                style = IndustryTheme.type.bodySmall,
+                color = colors.text,
+            )
+            Box(modifier = Modifier.width(90.dp)) {
+                BlueprintTextField(
+                    value = state.fileCountText,
+                    onValueChange = onFileCount,
+                    placeholder = "2",
+                    numeric = true,
+                )
+            }
+        }
+
+        state.fileCountProblem?.let { problem ->
+            Text(
+                text = when (problem) {
+                    FileCountProblem.TOO_FEW -> stringResource(R.string.split_too_few)
+                    FileCountProblem.TOO_MANY ->
+                        stringResource(R.string.split_too_many, state.pageCount)
+                },
+                style = IndustryTheme.type.bodySmall,
+                color = colors.accent700,
+                modifier = Modifier.padding(horizontal = space.screen, vertical = space.s1),
+            )
+        }
+
+        if (!state.fileCountValid) return@Column
+
+        Hairline()
+        // Which file is being filled. Numbered, because they are written out in
+        // this order and the names will say so.
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = space.screen, vertical = space.s3),
+            horizontalArrangement = Arrangement.spacedBy(space.s2),
+        ) {
+            for (file in 0 until state.fileCount) {
+                val pages = state.fileOfPage.count { it == file }
+                FileChip(
+                    label = stringResource(
+                        R.string.split_file_chip,
+                        file + 1,
+                        pluralStringResource(R.plurals.page_count, pages, pages),
+                    ),
+                    selected = file == state.paintingFile,
+                    empty = pages == 0,
+                    onClick = { onPaintWith(file) },
+                )
+            }
+        }
+        if (!state.everyFileUsed) {
+            Text(
+                text = stringResource(R.string.split_empty_file),
+                style = IndustryTheme.type.bodySmall,
+                color = colors.accent700,
+                modifier = Modifier.padding(horizontal = space.screen),
+            )
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Adaptive(minSize = 92.dp),
+            modifier = Modifier.fillMaxSize(),
+            contentPadding = PaddingValues(space.screen),
+            horizontalArrangement = Arrangement.spacedBy(space.s3),
+            verticalArrangement = Arrangement.spacedBy(space.s3),
+        ) {
+            items((0 until state.pageCount).toList(), key = { it }) { index ->
+                AssignedPage(
+                    pageIndex = index,
+                    file = state.fileOfPage.getOrElse(index) { 0 },
+                    inPaintedFile = state.fileOfPage.getOrElse(index) { 0 } == state.paintingFile,
+                    onClick = { onAssignPage(index) },
+                    page = page,
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun FileChip(label: String, selected: Boolean, empty: Boolean, onClick: () -> Unit) {
+    val colors = IndustryTheme.colors
+    Box(
+        modifier = Modifier
+            .then(
+                if (selected) Modifier.background(colors.accent)
+                // An empty file is marked before it becomes an error at the end.
+                else Modifier.blueprint(if (empty) colors.accent700 else colors.divider, corners = false)
+            )
+            .clickable(onClick = onClick)
+            .padding(horizontal = IndustryTheme.space.s3, vertical = IndustryTheme.space.s2),
+    ) {
+        Text(
+            text = label,
+            style = IndustryTheme.type.label,
+            color = if (selected) colors.bg else colors.text,
+        )
+    }
+}
+
+@Composable
+private fun AssignedPage(
+    pageIndex: Int,
+    file: Int,
+    inPaintedFile: Boolean,
+    onClick: () -> Unit,
+    page: suspend (Int, Int) -> android.graphics.Bitmap?,
+) {
+    val colors = IndustryTheme.colors
+    val density = LocalDensity.current
+    val widthPx = with(density) { 92.dp.roundToPx() }
+
+    val bitmap by produceState<android.graphics.Bitmap?>(null, pageIndex) {
+        value = runCatching { page(pageIndex, widthPx) }.getOrNull()
+    }
+    val fade by animateFloatAsState(
+        targetValue = if (bitmap != null) 1f else 0f,
+        animationSpec = tween(220),
+        label = "assignedFade",
+    )
+
+    Column(modifier = Modifier.clickable(onClick = onClick)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .aspectRatio(0.72f)
+                .background(colors.surface)
+                .blueprint(
+                    if (inPaintedFile) colors.accent else colors.divider,
+                    corners = false,
+                    borderWidth = if (inPaintedFile) 2.dp else 1.dp,
+                ),
+        ) {
+            bitmap?.let {
+                Image(
+                    bitmap = it.asImageBitmap(),
+                    contentDescription = null,
+                    contentScale = ContentScale.Crop,
+                    alignment = Alignment.TopCenter,
+                    modifier = Modifier.fillMaxSize().alpha(fade),
+                )
+            }
+            // The file this page will end up in, on the page itself: with ten
+            // thumbnails on screen, a legend somewhere else is no use.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .background(if (inPaintedFile) colors.accent else colors.accent700)
+                    .padding(horizontal = 5.dp, vertical = 1.dp),
+            ) {
+                Text(text = "${file + 1}", style = IndustryTheme.type.label, color = colors.bg)
+            }
+        }
+        Spacer(Modifier.height(3.dp))
+        Text(
+            text = "${pageIndex + 1}",
+            style = IndustryTheme.type.caption,
+            color = colors.neutral700,
+        )
     }
 }
 

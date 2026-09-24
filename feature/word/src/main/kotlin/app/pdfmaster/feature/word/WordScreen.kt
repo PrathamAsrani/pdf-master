@@ -24,6 +24,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
@@ -83,7 +85,7 @@ internal fun WordScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(colors.accent900)
+            .background(colors.bg)
             .statusBarsPadding(),
     ) {
         ScreenChrome(state = state, onLayoutChange = onLayoutChange, onBack = onBack)
@@ -103,7 +105,12 @@ private fun ScreenChrome(
     onBack: () -> Unit,
 ) {
     val colors = IndustryTheme.colors
-    Column(modifier = Modifier.background(colors.accent900)) {
+    // Ordinary theme colours, not `accent900`. That token inverts between
+    // themes — it is the deep steel in the light theme and the palest tint in
+    // the dark one — so a screen painted with it came out dark in light mode
+    // and light in dark mode, exactly backwards, and the document's own navy
+    // headings vanished into the ground in light mode.
+    Column(modifier = Modifier.background(colors.bg)) {
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -118,19 +125,19 @@ private fun ScreenChrome(
             GhostButton(
                 text = stringResource(R.string.word_back),
                 onClick = onBack,
-                color = colors.accent300,
+                color = colors.accent,
             )
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = state.name.ifBlank { stringResource(R.string.word_untitled) },
                     style = IndustryTheme.type.row,
-                    color = colors.bg,
+                    color = colors.text,
                     maxLines = 1,
                 )
                 Text(
                     text = state.subtitle(),
                     style = IndustryTheme.type.caption,
-                    color = colors.accent400,
+                    color = colors.neutral700,
                     maxLines = 1,
                 )
             }
@@ -315,16 +322,18 @@ private fun Document(state: WordUiState) {
 @Composable
 private fun Notes(notes: List<String>, modifier: Modifier = Modifier) {
     Column(modifier = modifier) {
+        // accent400 and accent300 were picked for a deep field. On the theme's
+        // own ground they are a pale tint on pale grey — a warning nobody reads.
         SectionLabel(
             text = stringResource(R.string.word_notes),
-            color = IndustryTheme.colors.accent400,
+            color = IndustryTheme.colors.accent700,
         )
         Spacer(Modifier.height(IndustryTheme.space.s1))
         notes.forEach { note ->
             Text(
                 text = note,
                 style = IndustryTheme.type.caption,
-                color = IndustryTheme.colors.accent300,
+                color = IndustryTheme.colors.neutral700,
                 modifier = Modifier.padding(vertical = 2.dp),
             )
         }
@@ -349,7 +358,7 @@ private fun BlockView(
                 modifier = Modifier
                     .width(measure * block.widthFraction.coerceIn(0.1f, 1f))
                     .height(thickness)
-                    .background(block.colorRgb.asInk(defaultInk(onPaper))),
+                    .background(block.colorRgb.asInk(defaultInk(onPaper), ground(onPaper))),
             )
             Spacer(Modifier.height((RULE_SPACING_PT * 2 * scale).dp))
         }
@@ -363,7 +372,7 @@ private fun BlockView(
                 Text(
                     text = stringResource(R.string.word_image_unreadable),
                     style = IndustryTheme.type.caption,
-                    color = if (onPaper) PAPER_MUTED else IndustryTheme.colors.accent400,
+                    color = if (onPaper) PAPER_MUTED else IndustryTheme.colors.neutral700,
                 )
             } else {
                 Image(
@@ -391,6 +400,7 @@ private fun ParagraphView(
     onPaper: Boolean,
 ) {
     val ink = defaultInk(onPaper)
+    val ground = ground(onPaper)
     val bodySize = state.bodySizePt
     val styleSize = bodySize * block.style.sizeRatio()
 
@@ -426,7 +436,7 @@ private fun ParagraphView(
     // a paragraph of 10pt text gets its ascenders clipped.
     val tallest = block.runs
         .filter { it.text.isNotBlank() }
-        .maxOfOrNull { it.sizeOr(bodySize) }
+        .maxOfOrNull { it.sizeOr(styleSize) }
         ?.coerceAtLeast(styleSize) ?: styleSize
     val lineHeight = (tallest * LINE_SPACING * scale).asSp()
 
@@ -454,20 +464,20 @@ private fun ParagraphView(
                 horizontalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
-                    text = split.first.annotated(bodySize, scale, ink),
+                    text = split.first.annotated(styleSize, scale, ink, ground, block.style.isHeading),
                     style = documentStyle(styleSize, scale, ink, lineHeight),
                     modifier = Modifier.weight(1f, fill = false),
                 )
                 Spacer(Modifier.width(IndustryTheme.space.s2))
                 Text(
-                    text = split.second.annotated(bodySize, scale, ink),
+                    text = split.second.annotated(styleSize, scale, ink, ground, block.style.isHeading),
                     style = documentStyle(styleSize, scale, ink, lineHeight),
                     textAlign = TextAlign.End,
                 )
             }
         } else {
             Text(
-                text = block.runs.annotated(bodySize, scale, ink),
+                text = block.runs.annotated(styleSize, scale, ink, ground, block.style.isHeading),
                 style = documentStyle(styleSize, scale, ink, lineHeight),
                 textAlign = when (block.alignment) {
                     TextAlignment.CENTER -> TextAlign.Center
@@ -496,6 +506,7 @@ private fun TableView(
     onPaper: Boolean,
 ) {
     val ink = defaultInk(onPaper)
+    val ground = ground(onPaper)
     val border = if (onPaper) PAPER_RULE else IndustryTheme.colors.accent700
     Column(
         modifier = Modifier
@@ -513,7 +524,7 @@ private fun TableView(
                     ) {
                         Text(
                             text = row.getOrNull(column).orEmpty()
-                                .annotated(state.bodySizePt, scale, ink),
+                                .annotated(state.bodySizePt, scale, ink, ground),
                             style = documentStyle(state.bodySizePt, scale, ink),
                         )
                     }
@@ -537,18 +548,21 @@ private fun TableView(
  */
 @Composable
 private fun List<TextRun>.annotated(
-    bodySizePt: Float,
+    styleSizePt: Float,
     scale: Float,
     ink: Color,
+    ground: Color,
+    /** True for a heading, whose weight comes from its style, not its runs. */
+    boldByDefault: Boolean = false,
 ): AnnotatedString =
     buildAnnotatedString {
         for (run in this@annotated) {
             if (run.text.isEmpty()) continue
             withStyle(
                 SpanStyle(
-                    color = run.colorRgb.asInk(ink),
-                    fontSize = (run.sizeOr(bodySizePt) * scale).asSp(),
-                    fontWeight = if (run.bold) FontWeight.Bold else FontWeight.Normal,
+                    color = run.colorRgb.asInk(ink, ground),
+                    fontSize = (run.sizeOr(styleSizePt) * scale).asSp(),
+                    fontWeight = if (run.bold || boldByDefault) FontWeight.Bold else FontWeight.Normal,
                     fontStyle = if (run.italic) FontStyle.Italic else FontStyle.Normal,
                     textDecoration = if (run.underline) TextDecoration.Underline else null,
                 ),
@@ -600,12 +614,58 @@ private fun documentStyle(
 @Composable
 private fun Float.asSp(): TextUnit = with(LocalDensity.current) { this@asSp.dp.toSp() }
 
-private fun Int.asInk(default: Color): Color =
-    if (this == TextRun.NO_COLOR) default else Color(0xFF000000L.toInt() or this)
+/**
+ * The colour the document asked for, made legible on the ground it is drawn on.
+ *
+ * A Word file states its colours against white paper. Reflowed onto a dark
+ * screen those colours are still obeyed, and a navy heading on a navy ground is
+ * invisible — the document looks like it lost its headings when in fact it drew
+ * them perfectly. So a stated colour is kept when it can be read and lifted to
+ * the far side of the ground when it cannot, which keeps a coloured heading
+ * coloured instead of flattening the whole document to one ink.
+ */
+private fun Int.asInk(default: Color, ground: Color): Color {
+    if (this == TextRun.NO_COLOR) return default
+    return Color(0xFF000000L.toInt() or this).readableOn(ground, default)
+}
+
+private fun Color.readableOn(ground: Color, fallback: Color): Color {
+    if (contrastWith(ground) >= MIN_CONTRAST) return this
+
+    // Keep the hue and the fact that it is coloured; move only its lightness.
+    val hsv = FloatArray(3)
+    android.graphics.Color.colorToHSV(toArgb(), hsv)
+    val lifted = Color(
+        android.graphics.Color.HSVToColor(
+            floatArrayOf(
+                hsv[0],
+                hsv[1].coerceAtMost(MAX_LIFTED_SATURATION),
+                if (ground.isDark()) LIFTED_ON_DARK else LIFTED_ON_LIGHT,
+            )
+        )
+    )
+    // A colour with almost no hue cannot be lifted into anything but grey, and
+    // a grey heading on a grey ground is no better than where we started.
+    return if (lifted.contrastWith(ground) >= MIN_CONTRAST) lifted else fallback
+}
+
+/** WCAG relative-luminance contrast, 1.0 (identical) to 21.0 (black on white). */
+private fun Color.contrastWith(other: Color): Float {
+    val a = luminance() + 0.05f
+    val b = other.luminance() + 0.05f
+    return if (a > b) a / b else b / a
+}
+
+private fun Color.isDark(): Boolean = luminance() < 0.5f
 
 @Composable
 private fun defaultInk(onPaper: Boolean): Color =
-    if (onPaper) PAPER_INK else IndustryTheme.colors.bg
+    if (onPaper) PAPER_INK else IndustryTheme.colors.text
+
+/** The ground a block is drawn on, which decides whether its ink can be read. */
+@Composable
+private fun ground(onPaper: Boolean): Color =
+    if (onPaper) PAPER else IndustryTheme.colors.bg
 
 /** Headings that carry no explicit size still have to look like headings. */
 private fun ParagraphStyle.sizeRatio(): Float = when (this) {
@@ -664,3 +724,9 @@ private val MAX_REFLOW_HANGING = 18.dp
 
 /** What a document's body text should measure on a phone, in dp. */
 private const val READABLE_BODY_DP = 15f
+
+/** Below this, text and its ground are too close to tell apart. */
+private const val MIN_CONTRAST = 3.0f
+private const val MAX_LIFTED_SATURATION = 0.55f
+private const val LIFTED_ON_DARK = 0.92f
+private const val LIFTED_ON_LIGHT = 0.42f

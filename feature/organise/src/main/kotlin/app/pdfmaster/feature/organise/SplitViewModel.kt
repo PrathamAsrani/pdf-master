@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import app.pdfmaster.core.data.AppContainer
 import app.pdfmaster.core.data.PdfOpenResult
 import app.pdfmaster.core.data.SplitPlan
+import app.pdfmaster.core.pdf.SplitPlans
 import app.pdfmaster.core.model.PdfFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -16,8 +17,8 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 
-/** The three ways this app will cut a document up. */
-internal enum class SplitMode { RANGES, EVERY_PAGE, CHOSEN }
+/** The four ways this app will cut a document up. */
+internal enum class SplitMode { RANGES, EVERY_PAGE, CHOSEN, INTO_FILES }
 
 /** One range the user is editing. Page numbers, one-based, as typed. */
 internal data class RangeEntry(val from: String = "", val to: String = "")
@@ -28,10 +29,17 @@ internal data class SplitUiState(
     val mode: SplitMode = SplitMode.RANGES,
     val ranges: List<RangeEntry> = listOf(RangeEntry()),
     val chosen: Set<Int> = emptySet(),
+    /** Multi-split: how many files, as typed, before it is known to be valid. */
+    val fileCountText: String = "",
+    /** Multi-split: which file each page belongs to, by zero-based page. */
+    val fileOfPage: List<Int> = emptyList(),
+    /** Multi-split: the file that tapping a page puts it in. */
+    val paintingFile: Int = 0,
     val loading: Boolean = true,
     val busy: Boolean = false,
     val message: String? = null,
-    val savedCount: Int = 0,
+    /** The documents the split produced, once it has run. */
+    val saved: List<PdfFile> = emptyList(),
 ) {
     /** How many files the current settings would produce. */
     val partCount: Int
@@ -39,9 +47,40 @@ internal data class SplitUiState(
             SplitMode.RANGES -> ranges.count { it.resolve(pageCount) != null }
             SplitMode.EVERY_PAGE -> pageCount
             SplitMode.CHOSEN -> if (chosen.isEmpty()) 0 else 1
+            SplitMode.INTO_FILES -> if (fileCountValid) fileCount else 0
         }
 
-    val canRun: Boolean get() = !busy && pageCount > 1 && partCount > 0
+    /** Multi-split: the number asked for, or zero while nothing usable is typed. */
+    val fileCount: Int get() = fileCountText.toIntOrNull() ?: 0
+
+    val fileCountValid: Boolean get() = SplitPlans.fileCountFits(pageCount, fileCount)
+
+    /**
+     * Why the typed number cannot be used, or null when it can. Shown as it is
+     * typed rather than on the button, so nobody fills in the whole screen and
+     * is refused at the end.
+     */
+    val fileCountProblem: FileCountProblem?
+        get() = when {
+            fileCountText.isBlank() -> null
+            fileCount < 1 -> FileCountProblem.TOO_FEW
+            fileCount > pageCount -> FileCountProblem.TOO_MANY
+            else -> null
+        }
+
+    /** True once every file has at least one page in it. */
+    val everyFileUsed: Boolean
+        get() = fileCountValid && SplitPlans.everyFileUsed(pageCount, fileCount) {
+            fileOfPage.getOrElse(it) { 0 }
+        }
+
+    val canRun: Boolean
+        get() = !busy && pageCount > 1 && partCount > 0 &&
+            (mode != SplitMode.INTO_FILES || (fileCountValid && everyFileUsed))
+}
+
+/** What is wrong with the number of files someone asked for. */
+internal enum class FileCountProblem { TOO_FEW, TOO_MANY
 }
 
 /** A typed range, or null while it is incomplete or backwards. */
@@ -112,6 +151,43 @@ internal class SplitViewModel(
         _uiState.value = _uiState.value.copy(mode = mode)
     }
 
+    /**
+     * Multi-split: how many files to make.
+     *
+     * Changing the count re-deals every page evenly, because an assignment made
+     * for four files means nothing once there are six, and leaving the old one
+     * in place would silently produce empty files.
+     */
+    fun setFileCount(text: String) {
+        val state = _uiState.value
+        val digits = text.filter(Char::isDigit).take(4)
+        val wanted = digits.toIntOrNull() ?: 0
+        _uiState.value = state.copy(
+            fileCountText = digits,
+            fileOfPage = if (SplitPlans.fileCountFits(state.pageCount, wanted)) {
+                SplitPlans.evenGroups(state.pageCount, wanted)
+            } else {
+                emptyList()
+            },
+            paintingFile = 0,
+        )
+    }
+
+    /** Which file the next tapped page joins. */
+    fun paintWith(file: Int) {
+        val state = _uiState.value
+        if (file in 0 until state.fileCount) _uiState.value = state.copy(paintingFile = file)
+    }
+
+    /** Puts one page in the file currently being filled. */
+    fun assignPage(pageIndex: Int) {
+        val state = _uiState.value
+        if (pageIndex !in state.fileOfPage.indices) return
+        _uiState.value = state.copy(
+            fileOfPage = state.fileOfPage.toMutableList().also { it[pageIndex] = state.paintingFile },
+        )
+    }
+
     fun setRange(index: Int, entry: RangeEntry) {
         val ranges = _uiState.value.ranges.toMutableList()
         if (index !in ranges.indices) return
@@ -149,13 +225,14 @@ internal class SplitViewModel(
             SplitMode.RANGES -> SplitPlan.Ranges(state.ranges.mapNotNull { it.resolve(state.pageCount) })
             SplitMode.EVERY_PAGE -> SplitPlan.EveryPage
             SplitMode.CHOSEN -> SplitPlan.Chosen(state.chosen)
+            SplitMode.INTO_FILES -> SplitPlan.IntoFiles(state.fileCount, state.fileOfPage)
         }
 
         viewModelScope.launch {
             _uiState.value = state.copy(busy = true, message = null)
             container.organisePdf.split(document, plan)
                 .onSuccess { parts ->
-                    _uiState.value = _uiState.value.copy(busy = false, savedCount = parts.size)
+                    _uiState.value = _uiState.value.copy(busy = false, saved = parts)
                 }
                 .onFailure {
                     _uiState.value = _uiState.value.copy(
@@ -168,5 +245,20 @@ internal class SplitViewModel(
 
     fun dismissMessage() {
         _uiState.value = _uiState.value.copy(message = null)
+    }
+
+    fun rename(document: PdfFile, name: String) {
+        viewModelScope.launch {
+            container.documents.rename(document.id, name)
+            val updated = container.documents.byId(document.id) ?: return@launch
+            _uiState.value = _uiState.value.copy(
+                saved = _uiState.value.saved.map { if (it.id == updated.id) updated else it },
+            )
+        }
+    }
+
+    /** Closes the results sheet and leaves the screen. */
+    fun clearSaved() {
+        _uiState.value = _uiState.value.copy(saved = emptyList())
     }
 }

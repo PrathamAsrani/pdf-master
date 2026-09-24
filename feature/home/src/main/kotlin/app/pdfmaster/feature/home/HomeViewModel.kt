@@ -3,6 +3,7 @@ package app.pdfmaster.feature.home
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import app.pdfmaster.core.billing.Feature
 import app.pdfmaster.core.data.AppContainer
 import app.pdfmaster.core.model.AppSettings
 import app.pdfmaster.core.model.PageSize
@@ -20,6 +21,12 @@ internal data class HomeUiState(
     val documents: List<PdfFile> = emptyList(),
     val query: String = "",
     val settings: AppSettings = AppSettings(),
+    /**
+     * What saving an edited document costs, as the store words it — already in
+     * the reader's own currency. Null until the store answers, and on a build
+     * that cannot reach one.
+     */
+    val editPrice: String? = null,
 ) {
     val visibleDocuments: List<PdfFile>
         get() = if (query.isBlank()) {
@@ -34,13 +41,24 @@ internal data class HomeUiState(
 internal class HomeViewModel(private val container: AppContainer) : ViewModel() {
 
     private val query = MutableStateFlow("")
+    private val editPrice = MutableStateFlow<String?>(null)
+
+    init {
+        // Asked once, so About and the paywall quote the same figure.
+        viewModelScope.launch {
+            editPrice.value = runCatching {
+                container.purchases.displayPrice(Feature.EDIT_PDF)
+            }.getOrNull()
+        }
+    }
 
     val uiState: StateFlow<HomeUiState> = combine(
         container.documents.documents,
         query,
         container.settings.settings,
-    ) { documents, query, settings ->
-        HomeUiState(documents = documents, query = query, settings = settings)
+        editPrice,
+    ) { documents, query, settings, price ->
+        HomeUiState(documents = documents, query = query, settings = settings, editPrice = price)
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), HomeUiState())
 
     fun setQuery(value: String) {

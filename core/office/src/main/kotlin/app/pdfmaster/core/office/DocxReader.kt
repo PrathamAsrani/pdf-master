@@ -135,7 +135,10 @@ class DocxReader {
         val styleId = properties?.childrenNamed("pStyle")?.firstOrNull()?.attr("val").orEmpty()
         val numberProperties = properties?.childrenNamed("numPr")?.firstOrNull()
         val numId = numberProperties?.childrenNamed("numId")?.firstOrNull()?.attr("val")
-        val level = numberProperties?.childrenNamed("ilvl")?.firstOrNull()?.attr("val")?.toIntOrNull() ?: 0
+        // A list numbered by its style carries its depth in the style's name
+        // instead of an `ilvl`: ListBullet2 is one level in.
+        val level = numberProperties?.childrenNamed("ilvl")?.firstOrNull()?.attr("val")?.toIntOrNull()
+            ?: styleLevel(styleId)
 
         var style = styleFor(styleId)
         var number = 0
@@ -147,7 +150,13 @@ class DocxReader {
                 number = (listCounters[key] ?: 0) + 1
                 listCounters[key] = number
             }
-        } else if (style != ParagraphStyle.BULLET && style != ParagraphStyle.NUMBERED) {
+        } else if (style == ParagraphStyle.NUMBERED) {
+            // Numbered by its style, with no numbering to point at, so the
+            // count is kept against the style and level instead.
+            val key = "style:$styleId:${styleLevel(styleId)}"
+            number = (listCounters[key] ?: 0) + 1
+            listCounters[key] = number
+        } else if (style != ParagraphStyle.BULLET) {
             // Once a list ends, the next one starts from 1 again.
             listCounters.clear()
         }
@@ -355,6 +364,13 @@ class DocxReader {
             !hasText || run.childrenNamed("rPr").firstOrNull()?.hasToggle("b") == true
         }
 
+        // Size alone is not a heading. A document that sets one phrase large and
+        // red in the middle of its body text means exactly that, and calling it
+        // a heading gives it heading weight and spacing it never asked for.
+        // Every heading a real document fakes this way is also bold, so bold is
+        // what separates the two.
+        if (!bold) return ParagraphStyle.BODY
+
         val ratio = largest.toDouble() / bodySize.coerceAtLeast(1)
         return when {
             ratio >= 1.5 -> ParagraphStyle.HEADING_1
@@ -416,6 +432,16 @@ class DocxReader {
         }
     }
 
+    /**
+     * The paragraph style a named style implies.
+     *
+     * The list names matter as much as the heading ones. Word, Google Docs and
+     * every library that writes .docx give a list item `ListBullet`,
+     * `ListNumber` or `ListParagraph` and define the numbering in the *style*
+     * rather than on the paragraph — there is no `w:numPr` to find. Matching
+     * only `ListParagraph` left every one of those as body text, which is a
+     * document arriving with all its bullets missing.
+     */
     private fun styleFor(styleId: String): ParagraphStyle = when {
         styleId.equals("Title", true) -> ParagraphStyle.TITLE
         styleId.equals("Subtitle", true) -> ParagraphStyle.HEADING_2
@@ -426,8 +452,24 @@ class DocxReader {
                 else -> ParagraphStyle.HEADING_3
             }
         styleId.contains("Quote", true) -> ParagraphStyle.QUOTE
-        styleId.contains("ListParagraph", true) -> ParagraphStyle.BULLET
+        // Checked before the bullet names: "ListNumber" also contains "List".
+        styleId.replace(" ", "").startsWith("ListNumber", true) ||
+            styleId.replace(" ", "").startsWith("ListParagraphNumber", true) ->
+            ParagraphStyle.NUMBERED
+        styleId.replace(" ", "").startsWith("ListBullet", true) ||
+            styleId.replace(" ", "").startsWith("ListContinue", true) ||
+            styleId.contains("ListParagraph", true) -> ParagraphStyle.BULLET
         else -> ParagraphStyle.BODY
+    }
+
+    /**
+     * The nesting level a list style carries in its name: `ListBullet2` is one
+     * level in, `ListBullet` is at the margin. Word numbers these from 2, so
+     * the digit is one more than the indent it means.
+     */
+    private fun styleLevel(styleId: String): Int {
+        val digits = styleId.takeLastWhile { it.isDigit() }.toIntOrNull() ?: return 0
+        return (digits - 1).coerceIn(0, MAX_LIST_LEVEL)
     }
 
     private fun resolvePart(target: String): String {
@@ -482,6 +524,9 @@ class DocxReader {
         /** 11pt, Word's default, used when a document never states a size. */
         const val DEFAULT_BODY_HALF_POINTS = 22
         const val MAX_HEADING_LENGTH = 140
+
+        /** Deeper than this and a list is drawn at the same indent anyway. */
+        const val MAX_LIST_LEVEL = 4
         const val MAX_BOLD_HEADING_LENGTH = 80
 
         /**

@@ -225,4 +225,79 @@ class PdfOrganiserTest {
     fun `a thousand documents is within the limit`() {
         assertEquals(1000, PdfOrganiser.MAX_DOCUMENTS)
     }
+
+    // ---- splitting into a chosen number of files ----------------------------
+
+    @Test
+    fun `asking for more files than there are pages is refused`() {
+        assertFalse(SplitPlans.fileCountFits(pageCount = 12, fileCount = 40))
+        assertEquals(emptyList<List<Int>>(), SplitPlans.intoFiles(12, 40) { 0 })
+    }
+
+    @Test
+    fun `asking for fewer than one file is refused`() {
+        assertFalse(SplitPlans.fileCountFits(pageCount = 12, fileCount = 0))
+        assertFalse(SplitPlans.fileCountFits(pageCount = 12, fileCount = -3))
+    }
+
+    @Test
+    fun `one file per page is the most that can be asked for`() {
+        assertTrue(SplitPlans.fileCountFits(pageCount = 12, fileCount = 12))
+        assertFalse(SplitPlans.fileCountFits(pageCount = 12, fileCount = 13))
+    }
+
+    @Test
+    fun `pages go to the file they were assigned, in page order`() {
+        // Deliberately out of order: page 0 to file 1, page 1 to file 0.
+        val assignment = listOf(1, 0, 1, 0)
+        val files = SplitPlans.intoFiles(pageCount = 4, fileCount = 2) { assignment[it] }
+
+        assertEquals(listOf(listOf(1, 3), listOf(0, 2)), files)
+    }
+
+    @Test
+    fun `an even split deals the remainder across the first files, not the last`() {
+        // 10 pages into 3: 4, 3, 3 — never 3, 3, 4.
+        assertEquals(
+            listOf(0, 0, 0, 0, 1, 1, 1, 2, 2, 2),
+            SplitPlans.evenGroups(pageCount = 10, fileCount = 3),
+        )
+        assertEquals(listOf(0, 0, 1, 1, 2, 2), SplitPlans.evenGroups(pageCount = 6, fileCount = 3))
+        assertEquals(listOf(0, 1, 2), SplitPlans.evenGroups(pageCount = 3, fileCount = 3))
+    }
+
+    @Test
+    fun `an even split covers every page exactly once`() {
+        for (pages in 1..30) {
+            for (files in 1..pages) {
+                val assignment = SplitPlans.evenGroups(pages, files)
+                assertEquals("$pages pages into $files", pages, assignment.size)
+                assertTrue(
+                    "$pages into $files left a file empty",
+                    SplitPlans.everyFileUsed(pages, files) { assignment[it] },
+                )
+                val grouped = SplitPlans.intoFiles(pages, files) { assignment[it] }
+                assertEquals("$pages into $files lost a file", files, grouped.size)
+                assertEquals("$pages into $files lost a page", pages, grouped.sumOf { it.size })
+            }
+        }
+    }
+
+    @Test
+    fun `a file nobody assigned a page to is reported rather than written empty`() {
+        val assignment = listOf(0, 0, 0)
+        assertFalse(SplitPlans.everyFileUsed(pageCount = 3, fileCount = 2) { assignment[it] })
+        // And it is left out rather than produced as an empty document.
+        assertEquals(listOf(listOf(0, 1, 2)), SplitPlans.intoFiles(3, 2) { assignment[it] })
+    }
+
+    @Test
+    fun `splitting a real document into three assigned files keeps every page`() {
+        val assignment = SplitPlans.evenGroups(pageCount = 2, fileCount = 2)
+        val parts = organiser.split(plain, SplitPlans.intoFiles(2, 2) { assignment[it] })
+
+        assertEquals(2, parts.size)
+        assertTrue(textOf(parts[0].bytes, 0).contains("Quarterly report page one"))
+        assertTrue(textOf(parts[1].bytes, 0).contains("Second page is confidential"))
+    }
 }

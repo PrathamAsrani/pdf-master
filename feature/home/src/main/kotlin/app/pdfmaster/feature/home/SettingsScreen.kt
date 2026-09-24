@@ -177,7 +177,7 @@ private fun Setting(
 }
 
 @Composable
-internal fun AboutScreen(onBack: () -> Unit) {
+internal fun AboutScreen(editPrice: String?, onBack: () -> Unit) {
     val colors = IndustryTheme.colors
     val space = IndustryTheme.space
 
@@ -217,12 +217,31 @@ internal fun AboutScreen(onBack: () -> Unit) {
             Hairline()
             AboutPoint(
                 stringResource(R.string.about_point_3_title),
-                stringResource(R.string.about_point_3_body),
+                // The store's own figure when it has answered, already in this
+                // reader's currency. Quoting a converted rupee figure ourselves
+                // would go stale and would not match what Play actually charges.
+                editPrice?.let { stringResource(R.string.about_point_3_body, it) }
+                    ?: stringResource(R.string.about_point_3_body_unknown),
             )
             Hairline()
             AboutPoint(
                 stringResource(R.string.about_point_4_title),
                 stringResource(R.string.about_point_4_body),
+            )
+            Hairline()
+            AboutPoint(
+                stringResource(R.string.about_point_5_title),
+                stringResource(R.string.about_point_5_body),
+            )
+            Hairline()
+            AboutPoint(
+                stringResource(R.string.about_point_6_title),
+                stringResource(R.string.about_point_6_body),
+            )
+            Hairline()
+            AboutPoint(
+                stringResource(R.string.about_point_7_title),
+                stringResource(R.string.about_point_7_body),
             )
             Hairline()
         }

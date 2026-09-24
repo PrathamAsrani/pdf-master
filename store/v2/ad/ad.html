@@ -1,0 +1,230 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>IntelliPDF ad keyframes</title>
+<link rel="stylesheet" href="../../base.css">
+<!--
+  Keyframes for the 30s editing ad (Kling image-to-video + screen overlays).
+  One page, many frames: ad.html?scene=text|erase|add|saved|end&mode=phone|screen
+    mode=screen  the bare phone screen, 1080x1920 — overlay it on the phone in the edit
+    mode=phone   the screen in a device on a desk-like ground — a start frame for Kling
+  The editor chrome follows feature/edit EditScreen.kt: DarkField ground, Back / title /
+  Undo / Save on top, six tools, hint line, colour row. Every name and figure is invented.
+-->
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { width: 1080px; height: 1920px; overflow: hidden; background: var(--accent-900); }
+  :root { --field: #1d2d3d; --deep: #16222e; }
+
+  /* ---------- phone-screen UI at 360x640dp ---------- */
+  .ui { position: absolute; left: 0; top: 0; width: 360px; height: 640px; transform-origin: 0 0;
+        display: flex; flex-direction: column; background: var(--field); color: var(--bg); font-family: var(--body); overflow: hidden; }
+  body.screen .ui { transform: scale(3); }
+  .status { height: 26px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 20px; font: 500 12px var(--body); }
+  .status .icons { display: flex; gap: 5px; align-items: center; }
+  .status i { display: block; background: currentColor; }
+  .wifi { width: 12px; height: 9px; clip-path: polygon(50% 100%, 0 25%, 20% 0, 80% 0, 100% 25%); }
+  .sig { width: 10px; height: 10px; clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+  .batt { width: 6px; height: 11px; border-radius: 1px; }
+
+  .top { display: flex; align-items: center; gap: 14px; padding: 8px 16px; flex: none; }
+  .ghost { font: 600 13px var(--heading); letter-spacing: .1em; text-transform: uppercase; color: var(--accent-300); white-space: nowrap; }
+  .ghost.dim { opacity: .38; }
+  .ghost.on { color: var(--bg); }
+  .top .t { flex: 1; font: 600 16px var(--heading); letter-spacing: .08em; text-transform: uppercase; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  .canvas { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; }
+  .page { width: 312px; height: 441px; background: #fff; position: relative; color: var(--text); overflow: hidden;
+          box-shadow: 0 6px 18px rgba(0,0,0,.35); }
+  .doc { position: absolute; inset: 0; padding: 26px 26px; font-family: Charter, Georgia, serif; font-size: 8.4px; line-height: 1.5; }
+  .doc .band { position: absolute; left: 0; right: 0; top: 0; height: 58px; background: #e9eef4; }
+  .doc .inner { position: relative; }
+  .doc .kick { font: 600 7.5px var(--heading); letter-spacing: .16em; text-transform: uppercase; color: var(--accent-700); }
+  .doc h2 { font: 700 15px/1.2 Charter, Georgia, serif; margin-top: 3px; }
+  .doc .line { position: relative; }
+  .doc h4 { font: 700 9px Charter, Georgia, serif; margin-top: 14px; }
+  .doc p { margin-top: 4px; }
+  .doc table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 8px; }
+  .doc td { padding: 3px 4px; border-bottom: 1px solid #d9dde2; }
+  .doc td:last-child { text-align: right; }
+  .doc tr.tot td { font-weight: 700; border-bottom: 0; }
+  .doc .sigrow { display: flex; gap: 22px; margin-top: 22px; }
+  .doc .sigrow > div { flex: 1; }
+  .doc .sigline { border-top: 1px solid var(--text); margin-top: 30px; padding-top: 3px; font-size: 7.5px; color: #5d5d60; }
+  .stamp { position: absolute; right: 22px; top: 70px; transform: rotate(-8deg); border: 2px solid #b33; color: #b33;
+           font: 700 13px var(--heading); letter-spacing: .12em; padding: 2px 8px; opacity: .85; }
+
+  /* selection / edits */
+  .sel { position: absolute; border: 1.5px solid var(--accent); background: rgba(89,128,166,.10); }
+  .sel .grip { position: absolute; right: -5px; bottom: -5px; width: 9px; height: 9px; background: var(--accent); }
+  .erase { position: absolute; border: 1.2px dashed var(--accent); }
+  .new { color: #2563eb; }
+
+  .toolbar { flex: none; background: var(--deep); padding: 10px 0 8px; }
+  .tools { display: flex; gap: 4px; padding: 0 12px; }
+  .tool { flex: 1; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px;
+          font: 600 10.5px var(--heading); letter-spacing: .1em; text-transform: uppercase; color: var(--accent-200); border: 1px solid transparent; }
+  .tool svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+  .tool.on { color: var(--bg); border-color: var(--accent-400); background: rgba(89,128,166,.25); }
+  .hint { padding: 9px 16px 0; font: 400 11px var(--body); color: var(--accent-200); }
+  .colours { display: flex; align-items: center; gap: 10px; padding: 8px 16px 0; }
+  .colours .lb { font: 600 10.5px var(--heading); letter-spacing: .14em; text-transform: uppercase; color: var(--accent-200); margin-right: auto; }
+  .colours i { width: 22px; height: 22px; border: 1px solid #416180; display: block; }
+  .colours i.on { border: 2px solid var(--bg); }
+  .gesture { height: 16px; display: flex; align-items: center; justify-content: center; background: var(--deep); }
+  .gesture::after { content: ""; width: 96px; height: 4px; border-radius: 2px; background: var(--bg); opacity: .8; }
+
+  /* text dialog */
+  .scrim { position: absolute; inset: 0; background: rgba(10,16,22,.55); }
+  .dialog { position: absolute; left: 20px; right: 20px; top: 250px; background: var(--bg); color: var(--text); padding: 18px 16px 14px; }
+  .dialog .h { font: 600 15px var(--heading); letter-spacing: .1em; text-transform: uppercase; }
+  .field { margin-top: 12px; border: 1px solid var(--accent-700); padding: 10px 10px; font: 400 15px var(--body); }
+  .caret { display: inline-block; width: 1.5px; height: 17px; background: var(--accent); vertical-align: -3px; margin-left: 1px; }
+  .dialog .acts { display: flex; justify-content: flex-end; gap: 10px; margin-top: 14px; }
+  .dialog .ghost { color: var(--accent-700); padding: 12px 8px; }
+  .primary { background: var(--accent); color: var(--bg); font: 600 13px var(--heading); letter-spacing: .12em; text-transform: uppercase; padding: 12px 18px; }
+
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 136px; background: var(--bg); color: var(--text); padding: 12px 14px;
+           display: flex; align-items: center; gap: 10px; font: 500 12.5px var(--body); box-shadow: 0 10px 24px rgba(0,0,0,.4); }
+  .toast .tick { width: 22px; height: 22px; background: var(--accent); color: var(--bg); display: flex; align-items: center; justify-content: center; font: 700 13px var(--body); flex: none; }
+  .toast .act { margin-left: auto; font: 600 12px var(--heading); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-700); }
+
+  /* ---------- phone mode: device on a dark ground ---------- */
+  body.phone { background: radial-gradient(110% 70% at 50% 30%, #2c455d 0%, #1d2d3d 55%, #121c26 100%); }
+  .device { position: absolute; left: 50%; top: 150px; transform: translateX(-50%); width: 648px; height: 1296px; padding: 18px; border-radius: 80px;
+            background: #1d1f20; box-shadow: 0 0 0 3px #3a3d40, 0 60px 120px rgba(0,0,0,.55), 0 12px 28px rgba(0,0,0,.35); }
+  .device .glass { width: 612px; height: 1260px; border-radius: 62px; overflow: hidden; position: relative; }
+  body.phone .ui { transform: scale(1.7); height: 741px; }
+  .caption { position: absolute; left: 0; right: 0; bottom: 150px; text-align: center; color: var(--bg); display: none; }
+
+  /* ---------- end card ---------- */
+  .end { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+         background: radial-gradient(110% 70% at 50% 35%, #2c455d 0%, #1d2d3d 60%, #121c26 100%); color: var(--bg); padding: 0 90px; }
+  .end h1 { font: 700 150px/.9 var(--heading); letter-spacing: -.01em; text-transform: uppercase; margin-top: 60px; }
+  .end .tag { margin-top: 34px; font: 400 46px/1.3 var(--body); color: var(--accent-200); }
+  .end .chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 18px; margin-top: 70px; }
+  .end .chips span { border: 2px solid var(--accent-400); padding: 16px 26px; font: 600 32px var(--heading); letter-spacing: .12em; text-transform: uppercase; color: var(--accent-100); }
+  .end .promise { margin-top: 80px; font: 600 30px var(--heading); letter-spacing: .16em; text-transform: uppercase; color: var(--accent-300); }
+  .end .play { margin-top: 26px; font: 500 34px var(--body); color: var(--bg); }
+</style>
+</head>
+<body>
+<script>
+const q = new URLSearchParams(location.search);
+const scene = q.get("scene") || "text";
+const mode = q.get("mode") || "screen";
+document.body.className = mode;
+
+const ICON = {
+  text:  '<path d="M4 5h12M10 5v11"/>',
+  draw:  '<path d="M3 16l3-1 9-9-2-2-9 9z"/>',
+  shape: '<rect x="3.5" y="3.5" width="12" height="12"/>',
+  image: '<rect x="3" y="4" width="13" height="11"/><path d="M3 13l4-4 3 3 2-2 4 4"/>',
+  erase: '<path d="M4 6h11M7 6V4h5v2M6 6l1 10h5l1-10"/>',
+  pick:  '<path d="M2 10s3-5 8-5 8 5 8 5-3 5-8 5-8-5-8-5z"/><circle cx="10" cy="10" r="2.2"/>',
+};
+const TOOLS = [["text","Text"],["draw","Draw"],["shape","Shape"],["image","Image"],["erase","Erase"],["pick","Pick"]];
+const COLOURS = ["#1D1F20","#DC2626","#2563EB","#059669","#F0A323"];
+
+function toolbar(active, hint, colour) {
+  return `<div class="toolbar">
+    <div class="tools">${TOOLS.map(([k,l]) => `<div class="tool ${k===active?"on":""}"><svg viewBox="0 0 19 19">${ICON[k]}</svg>${l}</div>`).join("")}</div>
+    <div class="hint">${hint}</div>
+    <div class="colours"><span class="lb">Colour</span>${COLOURS.map(c => `<i style="background:${c}" class="${c===colour?"on":""}"></i>`).join("")}</div>
+  </div><div class="gesture"></div>`;
+}
+
+// The document: a proposal with a wrong client name, a DRAFT stamp and an unsigned signature line.
+function doc({ fixed = false, erased = false, signed = false }) {
+  return `<div class="doc">
+    <div class="band"></div>
+    <div class="inner">
+      <div class="kick">Northline Studio · Proposal</div>
+      <h2 class="line">Brand refresh for <span id="client">${fixed ? '<span class="new">Harbor &amp; Co.</span>' : "Harbour &amp; Co"}</span></h2>
+      <div style="margin-top:14px;color:#5d5d60">Prepared 12 September · Valid 30 days</div>
+      <h4>Summary</h4>
+      <p>A new identity and website for the autumn launch, delivered in three phases over ten weeks, with a single point of contact throughout.</p>
+      <h4>Phases</h4>
+      <table>
+        <tr><td>Discovery &amp; strategy</td><td>Weeks 1–2</td></tr>
+        <tr><td>Identity &amp; guidelines</td><td>Weeks 3–7</td></tr>
+        <tr><td>Website &amp; launch</td><td>Weeks 8–10</td></tr>
+      </table>
+      <h4>Investment</h4>
+      <table>
+        <tr><td>Identity</td><td>₹ 1,20,000</td></tr>
+        <tr><td>Website</td><td>₹ 2,40,000</td></tr>
+        <tr class="tot"><td>Total</td><td>₹ 3,60,000</td></tr>
+      </table>
+      <div class="sigrow">
+        <div><div class="sigline">For Northline Studio</div></div>
+        <div style="position:relative">${signed ? `<svg viewBox="0 0 120 40" style="position:absolute;left:4px;top:-2px;width:110px;height:38px" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round"><path d="M4 28c6-18 12-22 14-14s-4 16 2 12 10-20 14-16-2 18 4 14 6-10 10-8 2 8 8 6 10-6 16-6 14 2 22-2"/></svg>` : ""}
+          <div class="sigline">For Harbor &amp; Co.</div></div>
+      </div>
+    </div>
+    ${erased ? "" : '<div class="stamp">DRAFT</div>'}
+  </div>`;
+}
+
+function editor({ title = "Q3 Proposal — Harbor", tool, hint, colour = "#1D1F20", page, overlay = "", undo = true, save = true }) {
+  return `<div class="ui">
+    <div class="status"><span>9:41</span><span class="icons"><i class="wifi"></i><i class="sig"></i><i class="batt"></i></span></div>
+    <div class="top"><span class="ghost">← Back</span><span class="t">${title}</span>
+      <span class="ghost ${undo?"":"dim"}">Undo</span><span class="ghost ${save?"on":"dim"}">Save</span></div>
+    <div class="canvas"><div class="page">${page}</div></div>
+    ${toolbar(tool, hint, colour)}
+    ${overlay}
+  </div>`;
+}
+
+const SCENES = {
+  // 1. Fix a typo in text the document came with.
+  text: () => editor({
+    tool: "text", hint: "Tap the page to add · tap its text to edit",
+    page: doc({}) + '<div class="sel" style="left:147px;top:38px;width:104px;height:22px"></div>',
+    overlay: `<div class="scrim"></div><div class="dialog"><div class="h">Edit this text</div>
+      <div class="field">Harbor &amp; Co.<span class="caret"></span></div>
+      <div class="acts"><span class="ghost">Cancel</span><span class="primary">Replace</span></div></div>`,
+  }),
+  // 1b. The fix landed, selected.
+  fixed: () => editor({
+    tool: "text", hint: "Drag to move · pinch or drag the corner to resize · tap twice to retype",
+    page: doc({ fixed: true }) + '<div class="sel" style="left:147px;top:38px;width:96px;height:22px"><div class="grip"></div></div>',
+  }),
+  // 2. Erase the DRAFT stamp — the area shows the page's own ground, not a white patch.
+  erase: () => editor({
+    tool: "erase", hint: "Drag on the page to draw",
+    page: doc({ fixed: true, erased: true }) + '<div class="erase" style="left:196px;top:62px;width:96px;height:44px"></div>',
+  }),
+  // 3. Add: a signature drawn in blue, and an arrow pointing to the total.
+  add: () => editor({
+    tool: "draw", hint: "Drag on the page to draw", colour: "#2563EB",
+    page: doc({ fixed: true, erased: true, signed: true }) +
+      `<svg viewBox="0 0 312 441" style="position:absolute;inset:0" fill="none" stroke="#DC2626" stroke-width="2" stroke-linecap="round">
+         <path d="M150 312 L200 290"/><path d="M200 290 l-10 -1 M200 290 l-5 9"/></svg>
+       <div style="position:absolute;left:92px;top:306px;color:#DC2626;font:600 9px var(--body)">Approved ✓</div>`,
+  }),
+  // 4. Saved as a new document; the original is untouched.
+  saved: () => editor({
+    tool: "draw", hint: "Drag on the page to draw", colour: "#2563EB", save: false, undo: true,
+    page: doc({ fixed: true, erased: true, signed: true }),
+    overlay: `<div class="toast"><div class="tick">✓</div>Saved as Q3 Proposal — Harbor (edited)<span class="act">Share</span></div>`,
+  }),
+  end: () => `<div class="end">
+    <img src="../../out/icon-512.png" width="300" height="300" alt="">
+    <h1>IntelliPDF</h1>
+    <div class="tag">Edit any PDF, right on your phone.</div>
+    <div class="chips"><span>Fix text</span><span>Erase</span><span>Sign</span><span>Add pictures</span></div>
+    <div class="promise">On your device · Nothing uploaded · Works offline</div>
+    <div class="play">Get it on Google Play</div>
+  </div>`,
+};
+
+const html = (SCENES[scene] || SCENES.text)();
+if (scene === "end") document.body.innerHTML = html;
+else if (mode === "phone") document.body.innerHTML = `<div class="device"><div class="glass">${html}</div></div>`;
+else document.body.innerHTML = html;
+</script>
+</body>
+</html>

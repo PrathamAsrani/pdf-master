@@ -150,4 +150,13 @@ private fun List<DocBlock>.bodySizePt(): Float {
 }
 
 /** A run's size, falling back to the document's body size when it never said. */
-internal fun TextRun.sizeOr(bodySizePt: Float): Float = if (sizePt > 0f) sizePt else bodySizePt
+/**
+ * The run's own size, or the size its paragraph is set at.
+ *
+ * The fallback must be the *paragraph style's* size, not the document's body
+ * size. A .docx written by Word or Google Docs puts a heading's size and weight
+ * in `styles.xml` and leaves the runs bare, so a run-size fallback to body size
+ * drew every one of those headings at body size — a document that looked like
+ * it had no headings at all.
+ */
+internal fun TextRun.sizeOr(styleSizePt: Float): Float = if (sizePt > 0f) sizePt else styleSizePt

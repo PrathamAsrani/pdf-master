@@ -3,12 +3,12 @@
     <!-- 01 First run -->
     <string name="first_run_headline">Photos in.\nPDF out.</string>
     <string name="first_run_sub">Shoot it, crop it, order it, done. Ten seconds, no account.</string>
-    <string name="first_run_promise_1_title">Free, all of it</string>
-    <string name="first_run_promise_1_body">No trial, no pro tier, no watermark.</string>
+    <string name="first_run_promise_1_title">Free, and no ads</string>
+    <string name="first_run_promise_1_body">Reading, scanning, converting, merging and splitting. No subscription, no watermark.</string>
     <string name="first_run_promise_2_title">Zero ads</string>
     <string name="first_run_promise_2_body">Nothing blinks, nothing interrupts.</string>
     <string name="first_run_promise_3_title">Your data never leaves</string>
-    <string name="first_run_promise_3_body">No uploads, no sign-in, no tracking. Works in airplane mode.</string>
+    <string name="first_run_promise_3_body">No uploads, no sign-in, no tracking. Everything but paying works offline.</string>
     <string name="first_run_start">Start</string>
     <string name="first_run_permission_note">Permissions are requested only when you use a feature.</string>
 
@@ -25,7 +25,11 @@
     <string name="home_convert">Convert Word and PDF</string>
     <string name="home_search">Search</string>
     <string name="home_settings">Settings</string>
-    <string name="home_pages_meta">%1$d pages · %2$s</string>
+    <string name="home_pages_meta">%1$s · %2$s</string>
+    <plurals name="page_count">
+        <item quantity="one">%d page</item>
+        <item quantity="other">%d pages</item>
+    </plurals>
 
     <!-- 04 Search -->
     <string name="search_title">Search</string>
@@ -40,7 +44,7 @@
     <string name="save_as_done">Saved.</string>
     <string name="save_as_failed">That could not be saved. Try another folder.</string>
     <string name="actions_delete">Delete</string>
-    <string name="actions_meta">%1$d pages · %2$s</string>
+    <string name="actions_meta">%1$s · %2$s</string>
     <string name="rename_title">Rename file</string>
     <string name="rename_save">Save</string>
     <string name="cancel">Cancel</string>
@@ -60,15 +64,30 @@
 
     <!-- 21 About -->
     <string name="about_title">About &amp; privacy</string>
-    <string name="about_lead">IntelliPDF turns photos into a PDF and reads PDFs. That is all it does.</string>
-    <string name="about_point_1_title">Nothing is uploaded</string>
-    <string name="about_point_1_body">The app has no internet permission at all. It cannot send your files anywhere, even if it wanted to.</string>
-    <string name="about_point_2_title">No account, no ads</string>
-    <string name="about_point_2_body">Nothing to sign up for, nothing to dismiss, no tracking of any kind.</string>
-    <string name="about_point_3_title">Only the images you pick</string>
-    <string name="about_point_3_body">The app never scans your photo library. It sees the pictures you hand it and nothing else.</string>
-    <string name="about_point_4_title">Works offline</string>
-    <string name="about_point_4_body">Every feature works in airplane mode, because none of them need a network.</string>
+    <string name="about_lead">IntelliPDF reads PDFs, turns photos into PDFs, converts Word files, merges and splits documents — and edits PDFs. Everything happens on this phone.</string>
+
+    <string name="about_point_1_title">Your documents never leave this device</string>
+    <string name="about_point_1_body">Nothing you open, scan, edit, merge or split is uploaded anywhere. There is no server to send it to and no copy kept outside this phone.</string>
+
+    <string name="about_point_2_title">Free, and what is not</string>
+    <string name="about_point_2_body">Reading, scanning, cropping, reordering, converting, merging, splitting and unlocking are free and always will be. Editing a PDF is free to use and free to see the result — you pay only when you want to keep the edited copy.</string>
+
+    <string name="about_point_3_title">Pay as you go, per document</string>
+    <string name="about_point_3_body">%1$s for one document, paid through Google Play. No subscription, no trial, no account with us. Once a document is paid for you can save it again as often as you like, for nothing.</string>
+    <string name="about_point_3_body_unknown">₹9 in India, and the same price in your own currency everywhere else, paid through Google Play. No subscription, no trial, no account with us. Once a document is paid for you can save it again as often as you like, for nothing.</string>
+
+    <string name="about_point_4_title">We never ask where you are</string>
+    <string name="about_point_4_body">The app has no location permission and could not read your location if it tried. Google Play already knows which country your Play account bills in and quotes the price in that currency, with local tax — so there is nothing for us to ask and nothing for us to store.</string>
+
+    <string name="about_point_5_title">The only thing that uses the network</string>
+    <string name="about_point_5_body">Paying. That request carries a product code and Google\'s purchase receipt — never a page, a file name, or a word of anything you opened. Every other feature works in airplane mode.</string>
+
+    <string name="about_point_6_title">No account, no ads, no tracking</string>
+    <string name="about_point_6_body">Nothing to sign up for, nothing to dismiss, no analytics and no crash reporting. Payment uses the Google account already on your phone; we never see it.</string>
+
+    <string name="about_point_7_title">Only the images you pick</string>
+    <string name="about_point_7_body">The app never scans your photo library. It sees the pictures you hand it and nothing else.</string>
+
     <string name="about_version">Version %1$s</string>
     <string name="back">Back</string>
     <string name="open_failed_title">Could not open that file</string>
@@ -83,5 +102,7 @@
     <string name="settings_quality_help">Higher quality makes a sharper PDF and a larger file.</string>
     <string name="actions_split">Split into separate PDFs</string>
     <string name="tools_merge">Merge PDFs</string>
-    <string name="tools_merge_body">Combine documents into one, in the order you choose. Splitting is in a file\'s menu.</string>
+    <string name="tools_merge_body">Combine documents into one, in the order you choose.</string>
+    <string name="tools_split">Split PDF</string>
+    <string name="tools_split_body">Break one PDF into several — by range, one file per page, or just the pages you pick.</string>
 </resources>

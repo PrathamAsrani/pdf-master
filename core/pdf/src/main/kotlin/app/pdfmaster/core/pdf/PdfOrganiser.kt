@@ -116,6 +116,62 @@ object SplitPlans {
             if (pageCount == 0 || from > to) null else (from..to).toList()
         }
 
+    /**
+     * The most files a document can be cut into: one per page.
+     *
+     * Asking for more than that, or for fewer than one, is refused rather than
+     * quietly clamped — someone who typed 40 for a 12-page document has made a
+     * mistake, and silently producing 12 files hides it.
+     */
+    fun fileCountFits(pageCount: Int, fileCount: Int): Boolean =
+        fileCount in 1..pageCount
+
+    /**
+     * [fileCount] documents, with every page put where [fileOf] says.
+     *
+     * [fileOf] answers with a zero-based file number for a zero-based page.
+     * A page assigned outside the range is dropped, and an empty group is left
+     * out of the result — the caller checks [everyFileUsed] first if an empty
+     * one should be an error rather than a smaller set of files.
+     */
+    fun intoFiles(pageCount: Int, fileCount: Int, fileOf: (Int) -> Int): List<List<Int>> {
+        if (!fileCountFits(pageCount, fileCount)) return emptyList()
+        val buckets = List(fileCount) { ArrayList<Int>() }
+        for (page in 0 until pageCount) {
+            val file = fileOf(page)
+            if (file in 0 until fileCount) buckets[file].add(page)
+        }
+        return buckets.filter { it.isNotEmpty() }
+    }
+
+    /** True when every file would hold at least one page. */
+    fun everyFileUsed(pageCount: Int, fileCount: Int, fileOf: (Int) -> Int): Boolean =
+        fileCountFits(pageCount, fileCount) &&
+            (0 until fileCount).all { file -> (0 until pageCount).any { fileOf(it) == file } }
+
+    /**
+     * A sensible starting point: the pages dealt into [fileCount] runs as
+     * evenly as they go, in order, with the remainder spread over the first
+     * files rather than dumped on the last.
+     */
+    fun evenGroups(pageCount: Int, fileCount: Int): List<Int> {
+        if (!fileCountFits(pageCount, fileCount)) return List(pageCount) { 0 }
+        val base = pageCount / fileCount
+        val extra = pageCount % fileCount
+        val assignment = ArrayList<Int>(pageCount)
+        var file = 0
+        var left = base + if (extra > 0) 1 else 0
+        for (page in 0 until pageCount) {
+            assignment.add(file)
+            left--
+            if (left == 0 && file < fileCount - 1) {
+                file++
+                left = base + if (file < extra) 1 else 0
+            }
+        }
+        return assignment
+    }
+
     /** One document per page: a hundred pages become a hundred files. */
     fun everyPage(pageCount: Int): List<List<Int>> = (0 until pageCount).map { listOf(it) }
 

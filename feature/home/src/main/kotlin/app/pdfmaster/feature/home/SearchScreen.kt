@@ -19,6 +19,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -121,7 +122,7 @@ internal fun SearchScreen(
                                 Text(
                                     text = stringResource(
                                         R.string.home_pages_meta,
-                                        document.pageCount,
+                                        pluralStringResource(R.plurals.page_count, document.pageCount, document.pageCount),
                                         relativeTime(maxOf(document.createdAt, document.lastOpenedAt)),
                                     ),
                                     style = IndustryTheme.type.caption,

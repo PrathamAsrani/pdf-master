@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -275,7 +276,11 @@ private fun DocumentRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    text = stringResource(R.string.merge_page_count, source.pageCount),
+                    text = pluralStringResource(
+                        R.plurals.page_count,
+                        source.pageCount,
+                        source.pageCount,
+                    ),
                     style = IndustryTheme.type.caption,
                     color = colors.neutral700,
                 )

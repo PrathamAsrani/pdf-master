@@ -218,11 +218,27 @@ fun NavGraphBuilder.homeGraph(
             }
         }
 
+        // Splitting needs a document. From the Tools tab there is not one yet,
+        // so the picker supplies it — the same route "Open a file" takes, then
+        // straight to the split screen rather than to the reader.
+        val splitLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    container.documents.importExternal(uri)
+                        ?.let { onSplit(it.id) }
+                        ?: run { openError = "That PDF could not be opened." }
+                }
+            }
+        }
+
         ToolsScreen(
             onCreatePdf = onStartScan,
             onOpenExternal = { openFileLauncher.launch(OPENABLE_TYPES) },
             onConvert = onConvert,
             onMerge = onMerge,
+            onSplit = { splitLauncher.launch(arrayOf(DocumentFormat.PDF.mimeType)) },
         )
 
         openError?.let { message ->
@@ -258,7 +274,12 @@ fun NavGraphBuilder.homeGraph(
     }
 
     composable<AboutRoute> {
-        AboutScreen(onBack = { navController.popBackStack() })
+        val viewModel = homeViewModel(container)
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        AboutScreen(
+            editPrice = state.editPrice,
+            onBack = { navController.popBackStack() },
+        )
     }
 }
 

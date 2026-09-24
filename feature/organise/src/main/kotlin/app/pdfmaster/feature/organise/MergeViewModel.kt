@@ -27,7 +27,8 @@ internal data class MergeUiState(
     val selectedPageId: String? = null,
     val busy: Boolean = false,
     val message: String? = null,
-    val saved: PdfFile? = null,
+    /** What was written, once it has been. Empty until then. */
+    val saved: List<PdfFile> = emptyList(),
 ) {
     val canContinue: Boolean get() = sources.isNotEmpty()
     val canSave: Boolean get() = pages.isNotEmpty() && !busy
@@ -188,7 +189,7 @@ internal class MergeViewModel(
         viewModelScope.launch {
             _uiState.value = state.copy(busy = true, message = null)
             container.organisePdf.merge(state.sources, state.pages, name)
-                .onSuccess { _uiState.value = _uiState.value.copy(busy = false, saved = it) }
+                .onSuccess { _uiState.value = _uiState.value.copy(busy = false, saved = listOf(it)) }
                 .onFailure {
                     _uiState.value = _uiState.value.copy(
                         busy = false,
@@ -200,5 +201,16 @@ internal class MergeViewModel(
 
     fun dismissMessage() {
         _uiState.value = _uiState.value.copy(message = null)
+    }
+
+    /** Renames something already written, and keeps the sheet in step with it. */
+    fun rename(document: PdfFile, name: String) {
+        viewModelScope.launch {
+            container.documents.rename(document.id, name)
+            val updated = container.documents.byId(document.id) ?: return@launch
+            _uiState.value = _uiState.value.copy(
+                saved = _uiState.value.saved.map { if (it.id == updated.id) updated else it },
+            )
+        }
     }
 }
