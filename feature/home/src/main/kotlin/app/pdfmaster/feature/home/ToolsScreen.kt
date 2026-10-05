@@ -43,6 +43,10 @@ internal fun ToolsScreen(
     onConvert: () -> Unit,
     onMerge: () -> Unit,
     onSplit: () -> Unit,
+    onImagesToPdf: () -> Unit,
+    onPdfToImages: () -> Unit,
+    onProtect: () -> Unit,
+    onZip: () -> Unit,
 ) {
     val colors = IndustryTheme.colors
     val space = IndustryTheme.space
@@ -89,6 +93,34 @@ internal fun ToolsScreen(
                 title = stringResource(R.string.tools_split),
                 body = stringResource(R.string.tools_split_body),
                 onClick = onSplit,
+            )
+            Spacer(Modifier.height(space.s4))
+            ToolCard(
+                icon = PmIcons.Image,
+                title = stringResource(R.string.tools_jpg_to_pdf),
+                body = stringResource(R.string.tools_jpg_to_pdf_body),
+                onClick = onImagesToPdf,
+            )
+            Spacer(Modifier.height(space.s4))
+            ToolCard(
+                icon = PmIcons.Download,
+                title = stringResource(R.string.tools_pdf_to_jpg),
+                body = stringResource(R.string.tools_pdf_to_jpg_body),
+                onClick = onPdfToImages,
+            )
+            Spacer(Modifier.height(space.s4))
+            ToolCard(
+                icon = PmIcons.Lock,
+                title = stringResource(R.string.tools_protect),
+                body = stringResource(R.string.tools_protect_body),
+                onClick = onProtect,
+            )
+            Spacer(Modifier.height(space.s4))
+            ToolCard(
+                icon = PmIcons.Files,
+                title = stringResource(R.string.tools_zip),
+                body = stringResource(R.string.tools_zip_body),
+                onClick = onZip,
             )
             Spacer(Modifier.height(space.s4))
             ToolCard(

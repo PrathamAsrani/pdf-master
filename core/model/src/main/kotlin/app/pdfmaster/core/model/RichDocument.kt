@@ -195,7 +195,13 @@ enum class DocumentFormat(val extension: String, val mimeType: String) {
     PDF("pdf", "application/pdf"),
     DOCX("docx", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"),
     DOC("doc", "application/msword"),
+    PPTX("pptx", "application/vnd.openxmlformats-officedocument.presentationml.presentation"),
+    XLSX("xlsx", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"),
     ;
+
+    val isWord: Boolean get() = this == DOCX || this == DOC
+    val isPresentation: Boolean get() = this == PPTX
+    val isSpreadsheet: Boolean get() = this == XLSX
 
     companion object {
         /**
@@ -209,20 +215,52 @@ enum class DocumentFormat(val extension: String, val mimeType: String) {
                 if (header[0] == 0x25.toByte() && header[1] == 0x50.toByte() &&
                     header[2] == 0x44.toByte() && header[3] == 0x46.toByte()
                 ) return PDF
-                // PK.. — a zip, and every .docx is one
-                if (header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()) return DOCX
+                // PK.. — a zip. So is every .docx *and* every .pptx, so the
+                // header alone cannot tell them apart; only what is inside can,
+                // and the caller has to hand over enough bytes to see it.
+                if (header[0] == 0x50.toByte() && header[1] == 0x4B.toByte()) {
+                    return zipKind(header) ?: fromName(fileName) ?: DOCX
+                }
             }
             // OLE2 compound file: D0 CF 11 E0 A1 B1 1A E1
             if (header.size >= 8 && header[0] == 0xD0.toByte() && header[1] == 0xCF.toByte() &&
                 header[2] == 0x11.toByte() && header[3] == 0xE0.toByte()
             ) return DOC
 
-            return when (fileName?.substringAfterLast('.', "")?.lowercase()) {
+            return fromName(fileName)
+        }
+
+        private fun fromName(fileName: String?): DocumentFormat? =
+            when (fileName?.substringAfterLast('.', "")?.lowercase()) {
                 "pdf" -> PDF
                 "docx" -> DOCX
                 "doc" -> DOC
+                "pptx" -> PPTX
+                "xlsx" -> XLSX
+                else -> null
+            }
+
+        /**
+         * Which OOXML package this is, from the part names inside it.
+         *
+         * A .docx and a .pptx are both zips beginning "PK", and the first entry
+         * of either is usually `[Content_Types].xml`, so the two are
+         * indistinguishable from a few header bytes. The content-types part
+         * does name them, and it is stored near the front, so a few kilobytes
+         * is enough — and a name is only consulted when the bytes stay silent,
+         * because a .pptx renamed .docx is still a .pptx.
+         */
+        private fun zipKind(bytes: ByteArray): DocumentFormat? {
+            val text = String(bytes, 0, bytes.size.coerceAtMost(SNIFF_BYTES), Charsets.ISO_8859_1)
+            return when {
+                text.contains("presentationml") || text.contains("ppt/") -> PPTX
+                text.contains("spreadsheetml") || text.contains("xl/") -> XLSX
+                text.contains("wordprocessingml") || text.contains("word/") -> DOCX
                 else -> null
             }
         }
+
+        /** Enough of a zip to reach its content types, which sit near the front. */
+        const val SNIFF_BYTES = 8192
     }
 }

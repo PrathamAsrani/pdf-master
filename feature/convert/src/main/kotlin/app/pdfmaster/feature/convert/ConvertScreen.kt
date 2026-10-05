@@ -29,6 +29,7 @@ import app.pdfmaster.core.design.BlueprintSpinner
 import app.pdfmaster.core.design.GhostButton
 import app.pdfmaster.core.design.Hairline
 import app.pdfmaster.core.design.IndustryTheme
+import app.pdfmaster.core.design.SegmentedControl
 import app.pdfmaster.core.design.PrimaryButton
 import app.pdfmaster.core.design.ScreenHeader
 import app.pdfmaster.core.design.SectionLabel
@@ -49,6 +50,7 @@ internal fun ConvertScreen(
     onBack: () -> Unit,
     onChooseFile: () -> Unit,
     onConvert: () -> Unit,
+    onChooseTarget: (DocumentFormat) -> Unit,
     onOpenResult: () -> Unit,
     onShareResult: () -> Unit,
     onStartOver: () -> Unit,
@@ -102,10 +104,23 @@ internal fun ConvertScreen(
                 )
 
                 ConvertStage.READY -> {
+                    // A PDF can become a Word file or a deck, so the target is
+                    // asked for rather than assumed. Everything else has one
+                    // destination and is not made to choose.
+                    if (state.needsChoice) {
+                        val labels = state.targetOptions.associateWith { it.label() }
+                        SectionLabel(text = stringResource(R.string.convert_choose_target))
+                        SegmentedControl(
+                            options = state.targetOptions,
+                            selected = state.targetFormat ?: state.targetOptions.first(),
+                            onSelect = onChooseTarget,
+                            label = { labels[it].orEmpty() },
+                        )
+                    }
                     PrimaryButton(
                         text = stringResource(
                             R.string.convert_action,
-                            state.targetFormat.label(),
+                            (state.targetFormat ?: state.targetOptions.firstOrNull()).label(),
                         ),
                         onClick = onConvert,
                     )
@@ -121,20 +136,33 @@ internal fun ConvertScreen(
                     enabled = false,
                 )
 
-                // Both directions can now be read here, so both offer Open first
-                // and Share second — a converted document that could only be
-                // sent somewhere else to be looked at was the odd one out.
+                // A PDF and a Word file can both be read here, so both lead
+                // with Open. A deck cannot — this app has no slide viewer — so
+                // it leads with Share instead of offering a button that would
+                // do nothing at all.
                 ConvertStage.DONE -> {
-                    PrimaryButton(
-                        text = stringResource(R.string.convert_open),
-                        onClick = onOpenResult,
-                    )
+                    val readable = state.result?.format == DocumentFormat.PDF ||
+                        state.result?.format?.isWord == true ||
+                        state.result?.format == DocumentFormat.XLSX
+                    if (readable) {
+                        PrimaryButton(
+                            text = stringResource(R.string.convert_open),
+                            onClick = onOpenResult,
+                        )
+                    } else {
+                        PrimaryButton(
+                            text = stringResource(R.string.convert_share),
+                            onClick = onShareResult,
+                        )
+                    }
                     Row(horizontalArrangement = Arrangement.spacedBy(IndustryTheme.space.s3)) {
-                        Box(Modifier.weight(1f)) {
-                            SecondaryButton(
-                                text = stringResource(R.string.convert_share),
-                                onClick = onShareResult,
-                            )
+                        if (readable) {
+                            Box(Modifier.weight(1f)) {
+                                SecondaryButton(
+                                    text = stringResource(R.string.convert_share),
+                                    onClick = onShareResult,
+                                )
+                            }
                         }
                         Box(Modifier.weight(1f)) {
                             SecondaryButton(
@@ -252,7 +280,8 @@ private fun ReadyBody(state: ConvertUiState) {
                     color = IndustryTheme.colors.neutral700,
                 )
                 Text(
-                    text = state.targetFormat.label().uppercase(),
+                    text = (state.targetFormat ?: state.targetOptions.firstOrNull())
+                        .label().uppercase(),
                     style = IndustryTheme.type.label,
                     color = IndustryTheme.colors.accent,
                 )
@@ -262,8 +291,12 @@ private fun ReadyBody(state: ConvertUiState) {
 
     Spacer(Modifier.height(IndustryTheme.space.s4))
     Text(
-        text = when (state.sourceFormat) {
-            DocumentFormat.PDF -> stringResource(R.string.convert_expect_docx)
+        text = when {
+            state.targetFormat == DocumentFormat.XLSX -> stringResource(R.string.convert_expect_xlsx)
+            state.sourceFormat == DocumentFormat.XLSX -> stringResource(R.string.convert_expect_pdf_from_sheet)
+            state.targetFormat == DocumentFormat.PPTX -> stringResource(R.string.convert_expect_pptx)
+            state.sourceFormat == DocumentFormat.PPTX -> stringResource(R.string.convert_expect_pdf_from_deck)
+            state.sourceFormat == DocumentFormat.PDF -> stringResource(R.string.convert_expect_docx)
             else -> stringResource(R.string.convert_expect_pdf)
         },
         style = IndustryTheme.type.body,
@@ -373,6 +406,8 @@ private fun DocumentFormat?.label(): String = when (this) {
     DocumentFormat.PDF -> stringResource(R.string.convert_pdf)
     DocumentFormat.DOCX -> stringResource(R.string.convert_word)
     DocumentFormat.DOC -> stringResource(R.string.convert_word_legacy)
+    DocumentFormat.PPTX -> stringResource(R.string.convert_powerpoint)
+    DocumentFormat.XLSX -> stringResource(R.string.convert_excel)
     null -> stringResource(R.string.convert_unknown)
 }
 

@@ -36,8 +36,16 @@ import app.pdfmaster.feature.edit.editGraph
 import app.pdfmaster.feature.home.FirstRunRoute
 import app.pdfmaster.feature.home.HomeRoute
 import app.pdfmaster.feature.home.homeGraph
+import app.pdfmaster.feature.images.ImagesToPdfRoute
+import app.pdfmaster.feature.images.PdfToImagesRoute
+import app.pdfmaster.feature.images.imagesGraph
+import app.pdfmaster.feature.sheet.SheetRoute
+import app.pdfmaster.feature.archive.ArchiveRoute
+import app.pdfmaster.feature.archive.archiveGraph
+import app.pdfmaster.feature.sheet.sheetGraph
 import app.pdfmaster.feature.organise.MergeRoute
 import app.pdfmaster.feature.organise.SplitRoute
+import app.pdfmaster.feature.organise.ProtectRoute
 import app.pdfmaster.feature.organise.organiseGraph
 import app.pdfmaster.feature.reader.ReaderRoute
 import app.pdfmaster.feature.reader.readerGraph
@@ -144,6 +152,27 @@ fun PdfMasterNavHost(
             onOpenWord = { source -> navController.navigate(WordRoute(source)) },
             onMerge = { navController.navigate(MergeRoute) },
             onSplit = { id -> navController.navigate(SplitRoute(id)) },
+            onImagesToPdf = { navController.navigate(ImagesToPdfRoute) },
+            onPdfToImages = { navController.navigate(PdfToImagesRoute) },
+            onOpenSheet = { source -> navController.navigate(SheetRoute(source)) },
+            onProtect = { id -> navController.navigate(ProtectRoute(id)) },
+            onZip = { navController.navigate(ArchiveRoute) },
+        )
+
+        archiveGraph(container = container, navController = navController)
+
+        sheetGraph(navController = navController, container = container)
+
+        imagesGraph(
+            container = container,
+            navController = navController,
+            onOpenDocument = { id ->
+                navController.navigate(ReaderRoute(id)) {
+                    // The PDF is made; back from the reader goes to Tools, not
+                    // to a converter showing a finished job.
+                    popUpTo(ImagesToPdfRoute) { inclusive = true }
+                }
+            },
         )
 
         organiseGraph(
@@ -163,6 +192,7 @@ fun PdfMasterNavHost(
             container = container,
             navController = navController,
             onEditDocument = { id -> navController.navigate(EditRoute(id)) },
+            onProtectDocument = { id -> navController.navigate(ProtectRoute(id)) },
         )
 
         editGraph(
@@ -185,6 +215,7 @@ fun PdfMasterNavHost(
             // to another app: there may be no such app installed, and reading it
             // here is the whole reason the viewer exists.
             onOpenWord = { source -> navController.navigate(WordRoute(source)) },
+            onOpenSheet = { source -> navController.navigate(SheetRoute(source)) },
         )
 
         wordGraph(

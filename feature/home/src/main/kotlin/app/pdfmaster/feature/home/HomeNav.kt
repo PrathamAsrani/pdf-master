@@ -62,6 +62,11 @@ fun NavGraphBuilder.homeGraph(
     onOpenWord: (String) -> Unit,
     onMerge: () -> Unit,
     onSplit: (String) -> Unit,
+    onImagesToPdf: () -> Unit,
+    onPdfToImages: () -> Unit,
+    onOpenSheet: (String) -> Unit,
+    onProtect: (String) -> Unit,
+    onZip: () -> Unit,
 ) {
     composable<FirstRunRoute> {
         val viewModel = homeViewModel(container)
@@ -123,9 +128,30 @@ fun NavGraphBuilder.homeGraph(
                                 ?.let { onOpenDocument(it.id) }
                                 ?: run { openError = "That PDF could not be opened." }
 
-                        DocumentFormat.DOCX, DocumentFormat.DOC -> onOpenWord(uri.toString())
+                        DocumentFormat.DOCX -> onOpenWord(uri.toString())
 
-                        null -> openError = "That file is not a PDF or a Word document."
+                        // A legacy .xls and a .doc share a container, so the
+                        // bytes say only "OLE2". The sheet viewer explains how
+                        // to open an old workbook; the Word viewer would fail.
+                        DocumentFormat.DOC -> {
+                            val name = container.storage.displayNameFor(uri)?.lowercase().orEmpty()
+                            if (name.endsWith(".xls") || name.endsWith(".xlt")) onOpenSheet(uri.toString()) else onOpenWord(uri.toString())
+                        }
+
+                        DocumentFormat.XLSX -> onOpenSheet(uri.toString())
+
+                        // The picker only offers what this app can read, so a
+                        // deck arriving here came from another app's share.
+                        DocumentFormat.PPTX ->
+                            openError = "PowerPoint files open in the converter. Use Tools to turn one into a PDF."
+
+                        // CSV and TSV have no signature to sniff; the sheet
+                        // reader decides from the bytes whether it can read them.
+                        null -> if (container.spreadsheets.isSpreadsheet(uri.toString())) {
+                            onOpenSheet(uri.toString())
+                        } else {
+                            openError = "That file is not a PDF, a Word document, a spreadsheet or a CSV file."
+                        }
                     }
                 }
             }
@@ -210,9 +236,30 @@ fun NavGraphBuilder.homeGraph(
                                 ?.let { onOpenDocument(it.id) }
                                 ?: run { openError = "That PDF could not be opened." }
 
-                        DocumentFormat.DOCX, DocumentFormat.DOC -> onOpenWord(uri.toString())
+                        DocumentFormat.DOCX -> onOpenWord(uri.toString())
 
-                        null -> openError = "That file is not a PDF or a Word document."
+                        // A legacy .xls and a .doc share a container, so the
+                        // bytes say only "OLE2". The sheet viewer explains how
+                        // to open an old workbook; the Word viewer would fail.
+                        DocumentFormat.DOC -> {
+                            val name = container.storage.displayNameFor(uri)?.lowercase().orEmpty()
+                            if (name.endsWith(".xls") || name.endsWith(".xlt")) onOpenSheet(uri.toString()) else onOpenWord(uri.toString())
+                        }
+
+                        DocumentFormat.XLSX -> onOpenSheet(uri.toString())
+
+                        // The picker only offers what this app can read, so a
+                        // deck arriving here came from another app's share.
+                        DocumentFormat.PPTX ->
+                            openError = "PowerPoint files open in the converter. Use Tools to turn one into a PDF."
+
+                        // CSV and TSV have no signature to sniff; the sheet
+                        // reader decides from the bytes whether it can read them.
+                        null -> if (container.spreadsheets.isSpreadsheet(uri.toString())) {
+                            onOpenSheet(uri.toString())
+                        } else {
+                            openError = "That file is not a PDF, a Word document, a spreadsheet or a CSV file."
+                        }
                     }
                 }
             }
@@ -233,12 +280,29 @@ fun NavGraphBuilder.homeGraph(
             }
         }
 
+        // Protecting needs a document too: picked, registered, then protected.
+        val protectLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    container.documents.importExternal(uri)
+                        ?.let { onProtect(it.id) }
+                        ?: run { openError = "That PDF could not be opened." }
+                }
+            }
+        }
+
         ToolsScreen(
             onCreatePdf = onStartScan,
             onOpenExternal = { openFileLauncher.launch(OPENABLE_TYPES) },
             onConvert = onConvert,
             onMerge = onMerge,
             onSplit = { splitLauncher.launch(arrayOf(DocumentFormat.PDF.mimeType)) },
+            onImagesToPdf = onImagesToPdf,
+            onPdfToImages = onPdfToImages,
+            onProtect = { protectLauncher.launch(arrayOf(DocumentFormat.PDF.mimeType)) },
+            onZip = onZip,
         )
 
         openError?.let { message ->
@@ -296,9 +360,19 @@ private fun homeViewModel(container: AppContainer): HomeViewModel = viewModel(
     },
 )
 
-/** Everything the reader can show: PDFs directly, Word files by conversion. */
+/**
+ * Everything the app can show: PDFs, Word files, spreadsheets and CSV. CSV
+ * travels under several names depending on the app that saved it, and some
+ * providers label it as Excel's old type, so all of them are listed.
+ */
 private val OPENABLE_TYPES = arrayOf(
     DocumentFormat.PDF.mimeType,
     DocumentFormat.DOCX.mimeType,
     DocumentFormat.DOC.mimeType,
+    DocumentFormat.XLSX.mimeType,
+    "text/csv",
+    "text/comma-separated-values",
+    "text/tab-separated-values",
+    "application/csv",
+    "application/vnd.ms-excel",
 )

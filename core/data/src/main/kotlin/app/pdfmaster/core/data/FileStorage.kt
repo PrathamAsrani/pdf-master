@@ -37,6 +37,13 @@ class FileStorage(private val context: Context) {
      */
     val thumbnailsDir: File get() = File(context.cacheDir, "thumbnails").apply { mkdirs() }
 
+    /**
+     * PDF to JPG's working folder: a readable copy of the source and the
+     * pictures written from it, until they are saved or shared. A cache,
+     * cleared when the screen closes and again on the next launch.
+     */
+    val imageExportDir: File get() = File(context.cacheDir, "pdf-images").apply { mkdirs() }
+
     /** Pictures placed into a document, kept for as long as the document is. */
     val imagesDir: File get() = File(context.filesDir, "images").apply { mkdirs() }
 
@@ -120,6 +127,10 @@ class FileStorage(private val context: Context) {
 
     fun clearUnlockedCache() {
         runCatching { unlockedDir.listFiles()?.forEach { it.delete() } }
+    }
+
+    fun clearImageExportCache() {
+        runCatching { imageExportDir.listFiles()?.forEach { it.deleteRecursively() } }
     }
 
     fun deletePageFiles(paths: Collection<String>) {

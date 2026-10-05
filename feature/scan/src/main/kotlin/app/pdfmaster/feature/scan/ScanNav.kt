@@ -189,6 +189,7 @@ fun NavGraphBuilder.scanGraph(
                     },
                     onRotate = { viewModel.rotatePage(pageId) },
                     onCancel = { navController.popBackStack() },
+                    detectEdges = viewModel::detectEdges,
                 )
             }
         }

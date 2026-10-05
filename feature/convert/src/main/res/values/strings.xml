@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="convert_title">Convert</string>
-    <string name="convert_subtitle">Word and PDF, both ways</string>
+    <string name="convert_subtitle">Word, PowerPoint, Excel and PDF</string>
     <string name="convert_back">Back</string>
 
     <string name="convert_intro_title">Pick a document</string>
-    <string name="convert_intro_body">Choose a Word file to turn it into a PDF, or a PDF to turn it back into a Word document. The app works out which way round it goes.</string>
+    <string name="convert_intro_body">Choose a Word file or a PowerPoint deck to turn it into a PDF, or a PDF to turn it back into a Word document or a set of slides. The app reads the file to work out which way round it goes.</string>
 
     <string name="convert_what_it_does">What it does</string>
     <string name="convert_word">Word</string>
@@ -37,4 +37,12 @@
     <string name="convert_failed">That did not work</string>
     <string name="convert_failed_generic">That document could not be converted.</string>
     <string name="convert_try_again">Start over</string>
+    <string name="convert_powerpoint">PowerPoint</string>
+    <string name="convert_choose_target">Convert it to</string>
+    <string name="convert_expect_pptx">Each page becomes a slide. Pages with text become editable text boxes; a scanned page is kept as a picture of itself.</string>
+    <string name="convert_expect_pdf_from_deck">Each slide becomes one page, at the slide\'s own size, with real selectable text.</string>
+    <string name="convert_deck_note">Slides are not opened in this app — share the file or save it somewhere.</string>
+    <string name="convert_excel">Excel</string>
+    <string name="convert_expect_xlsx">Tables become sheets you can total. Ruled tables come across exactly; unruled ones are inferred from the spacing, so check them.</string>
+    <string name="convert_expect_pdf_from_sheet">Every sheet becomes a table on its own page. Formulas are not carried across — the values they produced are.</string>
 </resources>

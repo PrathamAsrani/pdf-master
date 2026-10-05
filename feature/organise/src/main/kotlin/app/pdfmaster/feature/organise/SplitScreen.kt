@@ -89,7 +89,7 @@ internal fun SplitScreen(
                     stringResource(
                         R.string.split_subtitle,
                         it.name.removeSuffix(".pdf"),
-                        state.pageCount,
+                        pluralStringResource(R.plurals.page_count, state.pageCount, state.pageCount),
                     )
                 },
                 leading = {

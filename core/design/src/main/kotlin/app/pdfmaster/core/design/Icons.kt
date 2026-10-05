@@ -71,6 +71,10 @@ object PmIcons {
         }
     }
 
+    val Minus: ImageVector by lazy {
+        icon("Minus") { stroke { moveTo(5f, 12f); lineTo(19f, 12f) } }
+    }
+
     val Check: ImageVector by lazy {
         icon("Check") { stroke { moveTo(20f, 6f); lineTo(9f, 17f); lineTo(4f, 12f) } }
     }
@@ -243,6 +247,15 @@ object PmIcons {
                 moveTo(8f, 11f); lineTo(8f, 7f)
                 arcToRelative(4f, 4f, 0f, false, true, 7.75f, -1.4f)
             }
+            stroke { moveTo(12f, 15f); lineTo(12f, 17f) }
+        }
+    }
+
+    /** A closed padlock: Protect PDF. */
+    val Lock: ImageVector by lazy {
+        icon("Lock") {
+            stroke { moveTo(5f, 11f); lineTo(19f, 11f); lineTo(19f, 21f); lineTo(5f, 21f); close() }
+            stroke { moveTo(8f, 11f); lineTo(8f, 7f); arcToRelative(4f, 4f, 0f, false, true, 8f, 0f); lineTo(16f, 11f) }
             stroke { moveTo(12f, 15f); lineTo(12f, 17f) }
         }
     }

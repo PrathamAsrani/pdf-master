@@ -32,6 +32,7 @@ fun NavGraphBuilder.convertGraph(
     navController: NavController,
     onOpenDocument: (String) -> Unit,
     onOpenWord: (String) -> Unit,
+    onOpenSheet: (String) -> Unit,
 ) {
     composable<ConvertRoute> {
         val viewModel = convertViewModel(container)
@@ -49,12 +50,18 @@ fun NavGraphBuilder.convertGraph(
             onBack = { navController.popBackStack() },
             onChooseFile = { picker.launch(PICKER_TYPES) },
             onConvert = viewModel::convert,
+            onChooseTarget = viewModel::chooseTarget,
             onOpenResult = {
                 val result = state.result ?: return@ConvertScreen
                 when (result.format) {
                     DocumentFormat.PDF -> result.document?.let { onOpenDocument(it.id) }
                     DocumentFormat.DOCX, DocumentFormat.DOC ->
                         onOpenWord(result.file.absolutePath)
+                    DocumentFormat.XLSX -> onOpenSheet(result.file.absolutePath)
+                    // A .pptx is shared or saved, not opened: this app has no
+                    // slide viewer, and pretending otherwise would open one
+                    // that cannot show it.
+                    DocumentFormat.PPTX -> Unit
                 }
             },
             onShareResult = {
@@ -82,6 +89,8 @@ private val PICKER_TYPES = arrayOf(
     DocumentFormat.PDF.mimeType,
     DocumentFormat.DOCX.mimeType,
     DocumentFormat.DOC.mimeType,
+    DocumentFormat.PPTX.mimeType,
+    DocumentFormat.XLSX.mimeType,
 )
 
 @Composable

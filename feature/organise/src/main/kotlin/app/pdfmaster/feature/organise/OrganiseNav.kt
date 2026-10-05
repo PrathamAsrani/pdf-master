@@ -36,6 +36,9 @@ object MergeRoute
 @Serializable
 data class SplitRoute(val documentId: String)
 
+@Serializable
+data class ProtectRoute(val documentId: String)
+
 /**
  * Merging and splitting.
  *
@@ -112,6 +115,35 @@ fun NavGraphBuilder.organiseGraph(
             onRename = viewModel::rename,
             onOpen = { onOpenDocument(it.id) },
             onDone = { navController.popBackStack() },
+        )
+    }
+
+    composable<ProtectRoute> { entry ->
+        val route = entry.toRoute<ProtectRoute>()
+        val viewModel: ProtectViewModel = viewModel(
+            factory = viewModelFactory { initializer { ProtectViewModel(container, route.documentId) } },
+        )
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        ProtectScreen(
+            state = state,
+            onPassword = viewModel::setPassword,
+            onConfirm = viewModel::setConfirm,
+            onProtect = viewModel::protect,
+            onBack = { navController.popBackStack() },
+        )
+        SavedResults(
+            container = container,
+            documents = state.saved,
+            onRename = viewModel::rename,
+            onOpen = { document ->
+                viewModel.clearSaved()
+                navController.popBackStack()
+                onOpenDocument(document.id)
+            },
+            onDone = {
+                viewModel.clearSaved()
+                navController.popBackStack()
+            },
         )
     }
 

@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="zip_title">Create ZIP</string>
+    <string name="zip_subtitle">Any files and folders, in one archive</string>
+    <string name="zip_intro_title">Put files in a ZIP</string>
+    <string name="zip_intro_body">Videos, music, photos, documents — any kind, as many as you like, and whole folders with everything inside. Done on this phone; nothing is uploaded.</string>
+    <string name="zip_add_files">Add files</string>
+    <string name="zip_add_folder">Add folder</string>
+    <string name="zip_items">%1$d files · %2$s</string>
+    <string name="zip_folder_line">Folder · %1$d files · %2$s</string>
+    <string name="zip_remove">Remove %s</string>
+    <string name="zip_compression">Compression</string>
+    <string name="zip_fast">Fast</string>
+    <string name="zip_normal">Normal</string>
+    <string name="zip_best">Best</string>
+    <string name="zip_compression_help">Videos, music, photos and archives are already compressed, so they are stored as they are — squeezing them again only takes longer.</string>
+    <string name="zip_name">File name</string>
+    <string name="zip_name_needed">Give the ZIP a name.</string>
+    <string name="zip_create">Create ZIP</string>
+    <string name="zip_working">Creating ZIP</string>
+    <string name="zip_progress">%1$s of %2$s</string>
+    <string name="zip_cancel">Cancel</string>
+    <string name="zip_done_title">ZIP saved</string>
+    <string name="zip_done_body">%1$d items · %2$s → %3$s</string>
+    <string name="zip_share">Share</string>
+    <string name="zip_again">Create another</string>
+    <string name="zip_reading_folder">Reading folder…</string>
+    <string name="zip_cancelled">Cancelled. Nothing was saved.</string>
+    <string name="zip_failed">The ZIP could not be created: %s</string>
+    <string name="zip_folder_empty">That folder could not be read.</string>
+</resources>

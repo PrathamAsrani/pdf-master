@@ -28,7 +28,7 @@ import app.pdfmaster.core.design.blueprint
 import kotlinx.coroutines.delay
 
 /** What the reader's menu can do with the open document. */
-internal enum class ReaderMenuAction { EDIT, SHARE, SAVE_AS, REMOVE_PASSWORD }
+internal enum class ReaderMenuAction { EDIT, SHARE, SAVE_AS, PROTECT, REMOVE_PASSWORD }
 
 /**
  * The reader's secondary actions, behind the three dots in its top bar.
@@ -64,6 +64,10 @@ internal fun ReaderMenu(unlocked: Boolean, onAction: (ReaderMenuAction) -> Unit)
             MenuRow(stringResource(R.string.reader_edit), PmIcons.Pencil) { choose(ReaderMenuAction.EDIT) }
             MenuRow(stringResource(R.string.reader_share), PmIcons.Share) { choose(ReaderMenuAction.SHARE) }
             MenuRow(stringResource(R.string.reader_save_as), PmIcons.Download) { choose(ReaderMenuAction.SAVE_AS) }
+            // Protecting needs an unprotected file; one opened with a password offers removing it instead.
+            if (!unlocked) {
+                MenuRow(stringResource(R.string.reader_protect), PmIcons.Lock) { choose(ReaderMenuAction.PROTECT) }
+            }
             if (unlocked) {
                 MenuRow(stringResource(R.string.reader_remove_password), PmIcons.Unlock) {
                     choose(ReaderMenuAction.REMOVE_PASSWORD)

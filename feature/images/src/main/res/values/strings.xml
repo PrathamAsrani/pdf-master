@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="another_file">Choose another</string>
+    <string name="try_again">Try again</string>
+    <string name="share">Share</string>
+    <string name="save_copy">Save a copy</string>
+    <string name="save_to_folder">Save to a folder</string>
+    <string name="saved_to_folder">%1$d of %2$d saved to the folder.</string>
+    <string name="saved_copy">Saved.</string>
+    <string name="save_failed">Could not save there. Try another place.</string>
+    <string name="working_progress">%1$d of %2$d</string>
+
+    <!-- JPG to PDF -->
+    <string name="to_pdf_title">JPG to PDF</string>
+    <string name="to_pdf_subtitle">Pictures into one PDF, or one each</string>
+    <string name="to_pdf_intro_title">Turn pictures into a PDF</string>
+    <string name="to_pdf_intro_body">JPG, PNG, WebP and HEIC. A JPG goes in exactly as it is, so nothing is recompressed and no quality is lost. Nothing leaves your phone.</string>
+    <string name="to_pdf_choose">Choose pictures</string>
+    <string name="to_pdf_browse">Browse files</string>
+    <string name="to_pdf_add_more">Add more</string>
+    <plurals name="to_pdf_count">
+        <item quantity="one">%d picture, in this order</item>
+        <item quantity="other">%d pictures, in this order</item>
+    </plurals>
+    <string name="to_pdf_size">%1$d × %2$d</string>
+    <string name="to_pdf_rotate">Rotate %s</string>
+    <string name="to_pdf_move_up">Move %s earlier</string>
+    <string name="to_pdf_move_down">Move %s later</string>
+    <string name="to_pdf_remove">Remove %s</string>
+    <string name="to_pdf_page_size">Page size</string>
+    <string name="to_pdf_size_fit">Fit picture</string>
+    <string name="to_pdf_size_a4">A4</string>
+    <string name="to_pdf_size_letter">Letter</string>
+    <string name="to_pdf_fit_help">Each page takes its picture\'s shape.</string>
+    <string name="to_pdf_orientation">Orientation</string>
+    <string name="to_pdf_orientation_auto">Auto</string>
+    <string name="to_pdf_orientation_portrait">Portrait</string>
+    <string name="to_pdf_orientation_landscape">Landscape</string>
+    <string name="to_pdf_auto_help">Auto turns each page to match its picture.</string>
+    <string name="to_pdf_margin">Margin</string>
+    <string name="to_pdf_margin_none">None</string>
+    <string name="to_pdf_margin_small">Small</string>
+    <string name="to_pdf_margin_big">Big</string>
+    <string name="to_pdf_output">Make</string>
+    <string name="to_pdf_output_one">One PDF</string>
+    <string name="to_pdf_output_each">PDF per picture</string>
+    <string name="to_pdf_each_help">Each PDF is named after its picture.</string>
+    <string name="to_pdf_name">File name</string>
+    <plurals name="to_pdf_action">
+        <item quantity="one">Convert %d picture</item>
+        <item quantity="other">Convert %d pictures</item>
+    </plurals>
+    <string name="to_pdf_working">Making your PDF</string>
+    <string name="to_pdf_done_one">%1$s · %2$d pages · %3$s</string>
+    <plurals name="to_pdf_done_many">
+        <item quantity="one">%d PDF saved</item>
+        <item quantity="other">%d PDFs saved</item>
+    </plurals>
+    <string name="to_pdf_done_title">Saved to your files</string>
+    <string name="to_pdf_kept">%1$d of %2$d pictures went in exactly as they were. The rest were converted to JPG at high quality.</string>
+    <string name="to_pdf_kept_all">Every picture went in exactly as it was.</string>
+    <string name="to_pdf_open">Open PDF</string>
+    <string name="to_pdf_again">Convert more pictures</string>
+    <plurals name="to_pdf_rejected">
+        <item quantity="one">%1$d file could not be read as a picture: %2$s</item>
+        <item quantity="other">%1$d files could not be read as pictures: %2$s</item>
+    </plurals>
+    <string name="to_pdf_limit">Up to %d pictures at a time. The rest were left out.</string>
+    <string name="to_pdf_name_needed">Give the PDF a name.</string>
+
+    <!-- PDF to JPG -->
+    <string name="to_jpg_title">PDF to JPG</string>
+    <string name="to_jpg_subtitle">Pages as pictures, or the pictures inside</string>
+    <string name="to_jpg_intro_title">Turn a PDF into pictures</string>
+    <string name="to_jpg_intro_body">Save every page as a JPG, or take out the photos and pictures the PDF contains exactly as they were put in. Nothing leaves your phone.</string>
+    <string name="to_jpg_choose">Choose a PDF</string>
+    <string name="to_jpg_opening">Opening…</string>
+    <string name="to_jpg_source">%1$d pages · %2$s</string>
+    <plurals name="to_jpg_pictures_inside">
+        <item quantity="one">%d picture inside</item>
+        <item quantity="other">%d pictures inside</item>
+    </plurals>
+    <string name="to_jpg_mode">What to save</string>
+    <string name="to_jpg_mode_pages">Every page</string>
+    <string name="to_jpg_mode_extract">Pictures inside</string>
+    <string name="to_jpg_pages_help">Each page becomes one JPG, text and all — what you see in the reader.</string>
+    <string name="to_jpg_extract_help">The photos and pictures in the PDF, at the size they were put in. A JPG inside comes out as the same file.</string>
+    <string name="to_jpg_no_pictures">This PDF has no pictures to take out. Its pages may be text only, or a scan stored in a format this app cannot read. Every page will still work.</string>
+    <plurals name="to_jpg_unreadable">
+        <item quantity="one">%d picture is in a format this app cannot read (JPEG 2000, JBIG2 or fax) and will be left out. Every page shows it.</item>
+        <item quantity="other">%d pictures are in formats this app cannot read (JPEG 2000, JBIG2 or fax) and will be left out. Every page shows them.</item>
+    </plurals>
+    <string name="to_jpg_which_pages">Pages</string>
+    <string name="to_jpg_pages_all">All</string>
+    <string name="to_jpg_pages_some">Choose</string>
+    <string name="to_jpg_pages_hint">For example 1-3, 5, 8-10</string>
+    <string name="to_jpg_quality">Quality</string>
+    <string name="to_jpg_quality_normal">Normal · 150 dpi</string>
+    <string name="to_jpg_quality_high">High · 300 dpi</string>
+    <string name="to_jpg_quality_help">Normal reads well on a screen. High is for printing, and makes files about four times larger.</string>
+    <plurals name="to_jpg_action_pages">
+        <item quantity="one">Save %d page as JPG</item>
+        <item quantity="other">Save %d pages as JPG</item>
+    </plurals>
+    <string name="to_jpg_action_pages_none">Save pages as JPG</string>
+    <plurals name="to_jpg_action_extract">
+        <item quantity="one">Take out %d picture</item>
+        <item quantity="other">Take out %d pictures</item>
+    </plurals>
+    <string name="to_jpg_working">Making pictures</string>
+    <plurals name="to_jpg_done">
+        <item quantity="one">%d picture ready</item>
+        <item quantity="other">%d pictures ready</item>
+    </plurals>
+    <string name="to_jpg_done_body">Save them to a folder you choose, or share them. They are not kept after you leave this screen.</string>
+    <string name="to_jpg_kept">%1$d of %2$d came out as the exact file that was put in.</string>
+    <plurals name="to_jpg_skipped">
+        <item quantity="one">%d picture could not be read and was left out.</item>
+        <item quantity="other">%d pictures could not be read and were left out.</item>
+    </plurals>
+    <plurals name="to_jpg_downscaled">
+        <item quantity="one">%d very large page was drawn smaller to fit in memory.</item>
+        <item quantity="other">%d very large pages were drawn smaller to fit in memory.</item>
+    </plurals>
+    <string name="to_jpg_again">Convert another PDF</string>
+    <string name="to_jpg_password_title">This PDF is protected</string>
+    <string name="to_jpg_password_body">Type its password to open it. The password is used once and never stored.</string>
+    <string name="to_jpg_password_hint">Password</string>
+    <string name="to_jpg_password_open">Open</string>
+    <string name="to_jpg_password_wrong">That password does not open this PDF.</string>
+    <string name="to_jpg_show_password">Show password</string>
+    <string name="to_jpg_hide_password">Hide password</string>
+    <string name="to_jpg_not_pdf">That file is not a PDF.</string>
+    <string name="to_jpg_unsupported">This PDF is locked with a certificate, not a password, and cannot be opened here.</string>
+    <string name="to_jpg_failed">That PDF could not be opened. It may be damaged.</string>
+
+    <!-- Page selection problems -->
+    <string name="pages_empty">Type the pages you want, for example 1-3, 5.</string>
+    <string name="pages_not_number">“%s” is not a page or a range.</string>
+    <string name="pages_zero">Pages are counted from 1.</string>
+    <string name="pages_past_end">There is no page %1$d. This PDF has %2$d.</string>
+    <string name="pages_backwards">%1$d-%2$d runs backwards. Did you mean %2$d-%1$d?</string>
+</resources>

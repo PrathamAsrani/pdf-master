@@ -14,15 +14,15 @@
 
     <!-- 02 / 03 Home -->
     <string name="home_status_offline">Offline</string>
-    <string name="home_card_title">Images to PDF</string>
+    <string name="home_card_title">Scan to PDF</string>
     <string name="home_card_sub">Camera or gallery. Crop, reorder, export.</string>
     <string name="home_recent_files">Recent files</string>
     <string name="home_open">Open</string>
     <string name="home_empty">Nothing here yet. Make a PDF or open one from the Tools tab — whatever you add stays on this phone.</string>
     <string name="home_open_a_pdf">Open a PDF from this device</string>
-    <string name="home_open_a_file">Open a file — PDF or Word</string>
+    <string name="home_open_a_file">Open a file</string>
     <string name="home_open_a_word_file">Open a Word file from this device</string>
-    <string name="home_convert">Convert Word and PDF</string>
+    <string name="home_convert">Convert Word, PowerPoint and PDF</string>
     <string name="home_search">Search</string>
     <string name="home_settings">Settings</string>
     <string name="home_pages_meta">%1$s · %2$s</string>
@@ -94,8 +94,8 @@
     <string name="open_failed_dismiss">OK</string>
     <string name="tools_title">Tools</string>
     <string name="tools_images_body">Photograph pages or pick them from your gallery. Crop, reorder, export.</string>
-    <string name="tools_open_body">Read a PDF or a Word file already on this phone.</string>
-    <string name="tools_convert_body">Word to PDF, or PDF back to Word. Both stay on this phone.</string>
+    <string name="tools_open_body">Read a PDF, Word document, Excel sheet or CSV already on this phone, with its formatting.</string>
+    <string name="tools_convert_body">Word or PowerPoint to PDF, and PDF back to either. All on this phone.</string>
     <string name="tools_footnote">Everything here works with no connection. Nothing you open is uploaded.</string>
     <string name="settings_theme_help">Match your phone, or choose light or dark yourself.</string>
     <string name="settings_page_size_help">The page size new PDFs are made at.</string>
@@ -104,5 +104,13 @@
     <string name="tools_merge">Merge PDFs</string>
     <string name="tools_merge_body">Combine documents into one, in the order you choose.</string>
     <string name="tools_split">Split PDF</string>
+    <string name="tools_jpg_to_pdf">JPG to PDF</string>
+    <string name="tools_jpg_to_pdf_body">Pictures into a PDF, with the page size, orientation and margin you choose. JPGs go in without losing quality.</string>
+    <string name="tools_pdf_to_jpg">PDF to JPG</string>
+    <string name="tools_pdf_to_jpg_body">Every page as a picture, or the photos inside a PDF taken out as they are.</string>
+    <string name="tools_protect">Protect PDF</string>
+    <string name="tools_protect_body">Lock a PDF with a password. AES-256, done on this phone — it opens in any PDF reader.</string>
+    <string name="tools_zip">Create ZIP</string>
+    <string name="tools_zip_body">Any files and folders — videos, music, photos, documents — compressed into one ZIP.</string>
     <string name="tools_split_body">Break one PDF into several — by range, one file per page, or just the pages you pick.</string>
 </resources>

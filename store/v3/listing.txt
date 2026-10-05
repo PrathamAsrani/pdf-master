@@ -1,0 +1,59 @@
+APP NAME (27/30) — no "free/best/no ads" in the name (Play metadata policy):
+IntelliPDF: Edit & Scan PDF
+
+SHORT DESCRIPTION (78/80) — no price or promotion words:
+Edit, sign, scan & convert PDFs — offline, private, nothing is ever uploaded.
+
+FULL DESCRIPTION:
+IntelliPDF is the complete PDF toolkit for your phone — edit, sign, scan, convert, protect and organise documents, all on your device. No ads. No account. Your files never leave your phone.
+
+✏️ EDIT ANY PDF
+• Add text, signatures, pictures, shapes and freehand marks
+• Change words that are already in the PDF — fix a typo, update a date, fill a form
+• Erase content properly: it is removed from the file, not just covered up
+• Pick colours from the page so your edits match the document
+• Try every edit for free and see the finished result first. You pay only when you save an edited document (₹9 in India, local price elsewhere). Saving the same document again is free.
+
+📷 SCAN TO PDF
+• Take photos with zoom and tap-to-focus for sharp, readable text
+• Page edges are found automatically — the document comes out straight and cropped
+• Fine-tune each corner with a magnifier that shows exactly where the edge is
+• Reorder, rotate and remove pages, then export one clean PDF
+
+📂 OPEN EVERY DOCUMENT
+• PDFs — fast, smooth reading, picks up where you left off
+• Password-protected PDFs
+• Word documents (.docx, .doc) with their formatting
+• Excel, Google Sheets downloads and CSV files — colours, merged cells, frozen rows, dates and ₹ shown just as they were made
+
+🔄 CONVERT
+• PDF to Word, Excel and PowerPoint — and back again
+• JPG to PDF with page size, orientation and margins
+• PDF to JPG: every page as a picture, or the photos inside taken out at full quality
+
+🧰 ORGANISE & PROTECT
+• Merge several PDFs into one, in any order
+• Split a PDF by range, page by page, or just the pages you pick
+• Protect a PDF with a password using AES-256 encryption — opens in any PDF reader
+• Remove a password you know
+• Create ZIP files from any files and folders — videos, music, photos, documents
+• Save anywhere and share with any app
+
+🔒 PRIVATE BY DESIGN
+• No ads — nothing blinks, nothing interrupts
+• No account, no sign-in
+• Nothing is uploaded: every document is read, converted and edited on your phone
+• No tracking, no analytics
+• Works offline — in airplane mode, on a train, anywhere
+• The app only sees the files and photos you choose to give it
+
+The only time IntelliPDF uses the internet is to process a purchase through Google Play — and even then, no document, page or file name is ever sent.
+
+Reading, scanning, converting, merging, splitting, protecting and zipping are free, with no watermark and no limits.
+
+RELEASE NOTES (1.14.0, en-US, max 500):
+• New: edit any PDF — add text, signatures, images and shapes, or change existing words. Free to try; pay only when you save.
+• New: open Excel, Google Sheets and CSV files with their formatting.
+• New: JPG to PDF and PDF to JPG.
+• Camera: zoom, tap to focus and sharper photos. Crop: round corners with a magnifier for exact edges.
+• Still no ads, no account, nothing uploaded.

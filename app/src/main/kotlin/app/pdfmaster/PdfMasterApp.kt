@@ -16,6 +16,10 @@ import app.pdfmaster.core.data.ApplyPdfEditsUseCase
 import app.pdfmaster.core.data.ConvertDocumentUseCase
 import app.pdfmaster.core.data.DocumentRepository
 import app.pdfmaster.core.data.OrganisePdfUseCase
+import app.pdfmaster.core.data.ImagesToPdfUseCase
+import app.pdfmaster.core.data.PdfToImagesUseCase
+import app.pdfmaster.core.data.ProtectPdfUseCase
+import app.pdfmaster.core.data.ZipArchiveUseCase
 import app.pdfmaster.core.data.PageTextUseCase
 import app.pdfmaster.core.data.DocumentTransfer
 import app.pdfmaster.core.data.ExportPdfUseCase
@@ -26,6 +30,7 @@ import app.pdfmaster.core.data.DocumentThumbnails
 import app.pdfmaster.core.data.ThumbnailLoader
 import app.pdfmaster.core.data.UnlockPdfUseCase
 import app.pdfmaster.core.data.WordDocumentReader
+import app.pdfmaster.core.data.SpreadsheetDocuments
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -62,6 +67,7 @@ class PdfMasterApp : Application(), AppContainer {
         ConvertDocumentUseCase(this, storage, documents, fontLibrary)
     }
     override val wordDocuments: WordDocumentReader by lazy { WordDocumentReader(this, storage) }
+    override val spreadsheets: SpreadsheetDocuments by lazy { SpreadsheetDocuments(this, storage) }
     override val transfer: DocumentTransfer by lazy { DocumentTransfer(this, documents, storage) }
     override val unlockPdf: UnlockPdfUseCase by lazy { UnlockPdfUseCase(documents, unlockedDir = { storage.unlockedDir }) }
     override val applyPdfEdits: ApplyPdfEditsUseCase by lazy {
@@ -71,14 +77,17 @@ class PdfMasterApp : Application(), AppContainer {
     override val organisePdf: OrganisePdfUseCase by lazy {
         OrganisePdfUseCase(this, storage, documents)
     }
+    override val imagesToPdf: ImagesToPdfUseCase by lazy { ImagesToPdfUseCase(this, storage, documents) }
+    override val pdfToImages: PdfToImagesUseCase by lazy { PdfToImagesUseCase(this, storage) }
+    override val protectPdf: ProtectPdfUseCase by lazy { ProtectPdfUseCase(storage, documents) }
+    override val zipArchive: ZipArchiveUseCase by lazy { ZipArchiveUseCase(this) }
 
     /**
      * Pay-as-you-go through Google Play. The wallet is a signed local cache of
      * what Play already knows; nobody is signed in to anything of ours.
      *
      * [PLAY_PUBLIC_KEY] is the app's licensing key from Play Console →
-     * Monetise with Play → Licensing. Until it is filled in, purchase receipts
-     * are not signature-checked — fine for a debug build, not for a release.
+     * Monetise with Play → Licensing. Every receipt is signature-checked against it.
      */
     private val walletStore: WalletStore by lazy { SecureWalletStore(this, applicationScope) }
 
@@ -112,6 +121,8 @@ class PdfMasterApp : Application(), AppContainer {
             // Decrypted copies of protected PDFs live only while the reader has
             // one open; anything left over is from a session that was killed.
             storage.clearUnlockedCache()
+            // PDF to JPG's working copies and unsaved pictures.
+            storage.clearImageExportCache()
             // Banks anything bought while the app was closed, and anything a
             // UPI payment settled after the sheet was dismissed.
             (purchases as? PlayBillingPurchases)?.refresh()
@@ -120,10 +131,12 @@ class PdfMasterApp : Application(), AppContainer {
 }
 
 /**
- * The licensing public key, pasted from Play Console. Empty until the product
- * exists there; see "Going paid" in CLAUDE.md.
+ * The licensing public key from Play Console → Monetize with Play →
+ * Monetization setup → Licensing. Public by design: it only verifies that a
+ * receipt was signed by Google. See "Going paid" in CLAUDE.md.
  */
-private val PLAY_PUBLIC_KEY: String? = null
+private val PLAY_PUBLIC_KEY: String? =
+    "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEA1gw+jQXry2m4IPb3ELAVAx0MoWfXOGoJRpuWupX7DfeS1fW7ESR6FERYvkRqd9HD8otEK4Y9ATSH0SkUnVh367Z0ODW6hB/q6eJA/RRcv46LPZyeGycbQyFkbshZZrz3xdRWwNAChvp/EVn09WisC6z47shfojBdJEXcVOswrwouuV4J8YYoU+c+P4/EenuYiXPjUMtVMBEI5X790y4aqj5NL3nlZlgk3WVNHV4KwkUuPbmoy0ls4uoo4Ab9pEBaW9w5HNEC++dVYa460KdsIIZ9sL/Zirra+fRRvC7NrhS9OpGS4XrF2+yeyuTL6edgSfACdWQMzYTyMXQd/bGcYwIDAQAB"
 
 /** Turn on to see the paywall in a debug build. Purchases will not complete. */
 private const val PAYWALL_IN_DEBUG = false

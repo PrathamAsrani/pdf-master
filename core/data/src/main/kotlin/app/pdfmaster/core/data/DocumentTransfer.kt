@@ -2,6 +2,7 @@ package app.pdfmaster.core.data
 
 import android.content.Context
 import android.net.Uri
+import android.provider.DocumentsContract
 import app.pdfmaster.core.model.PdfFile
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -40,6 +41,37 @@ class DocumentTransfer(
                 documents.openInputStream(document)?.let { storage.shareUri(document.name, it) }
             }
         }.getOrNull()
+    }
+
+    /**
+     * Writes each of [files] into a folder the user picked with the system's
+     * folder chooser. That chooser grants access to exactly that folder, so
+     * saving a batch of pictures needs no storage permission either. Returns
+     * how many were written; the provider renames any that clash with a file
+     * already there rather than replacing it.
+     */
+    suspend fun saveToFolder(files: List<File>, folder: Uri, mimeType: String): Int = withContext(Dispatchers.IO) {
+        val resolver = context.contentResolver
+        val parent = runCatching {
+            DocumentsContract.buildDocumentUriUsingTree(folder, DocumentsContract.getTreeDocumentId(folder))
+        }.getOrNull() ?: return@withContext 0
+        files.count { file ->
+            runCatching {
+                val target = DocumentsContract.createDocument(resolver, parent, mimeType, file.name)
+                    ?: return@runCatching false
+                resolver.openOutputStream(target, "wt")?.use { out -> file.inputStream().use { it.copyTo(out) } }
+                    ?: return@runCatching false
+                true
+            }.getOrDefault(false)
+        }
+    }
+
+    /** Copies one file in app storage to [destination], as [saveAs] does for a document. */
+    suspend fun saveFile(file: File, destination: Uri): Boolean = copy(destination) { file.inputStream() }
+
+    /** Content URIs another app can read, for sharing several files at once. */
+    suspend fun shareUris(files: List<File>): List<Uri> = withContext(Dispatchers.IO) {
+        files.mapNotNull { runCatching { storage.shareUri(it) }.getOrNull() }
     }
 
     private suspend fun copy(destination: Uri, source: () -> InputStream?): Boolean = withContext(Dispatchers.IO) {

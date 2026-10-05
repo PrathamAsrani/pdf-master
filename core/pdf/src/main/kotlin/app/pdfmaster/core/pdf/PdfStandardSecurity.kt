@@ -132,7 +132,7 @@ internal class PdfStandardSecurity private constructor(
         }
 
         /** Algorithm 2.B. R5 stops after the first SHA-256; R6 hardens it with rounds of AES and SHA-2. */
-        private fun hash2B(password: ByteArray, salt: ByteArray, extra: ByteArray, revision: Int): ByteArray {
+        internal fun hash2B(password: ByteArray, salt: ByteArray, extra: ByteArray, revision: Int): ByteArray {
             var k = MessageDigest.getInstance("SHA-256").digest(password + salt + extra)
             if (revision == 5) return k
 

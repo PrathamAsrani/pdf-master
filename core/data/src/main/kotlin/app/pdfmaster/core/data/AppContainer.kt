@@ -24,6 +24,9 @@ interface AppContainer {
     val exportPdf: ExportPdfUseCase
     val convertDocument: ConvertDocumentUseCase
     val wordDocuments: WordDocumentReader
+
+    /** Excel, Google Sheets downloads, CSV and TSV, for the sheet viewer. */
+    val spreadsheets: SpreadsheetDocuments
     val transfer: DocumentTransfer
     val unlockPdf: UnlockPdfUseCase
     val applyPdfEdits: ApplyPdfEditsUseCase
@@ -31,6 +34,14 @@ interface AppContainer {
 
     /** Merging documents together and splitting one up. */
     val organisePdf: OrganisePdfUseCase
+
+    /** JPG to PDF and PDF to JPG. */
+    val imagesToPdf: ImagesToPdfUseCase
+    val protectPdf: ProtectPdfUseCase
+
+    /** Create ZIP: any files and folders into one archive. */
+    val zipArchive: ZipArchiveUseCase
+    val pdfToImages: PdfToImagesUseCase
 
     /**
      * The monetisation seam. Both are free/anonymous implementations today and

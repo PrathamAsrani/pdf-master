@@ -22,6 +22,14 @@ internal class PdfFileRewriter(private val graph: PdfObjectGraph) {
     private val dropped = HashSet<Int>()
     private var next = (graph.objectNumbers.maxOrNull() ?: 0) + 1
 
+    /**
+     * Set to write the file encrypted: every string and stream of every
+     * object copied through is passed through it. Objects added with [fill]
+     * are written as given — the encryption dictionary is one of them, and its
+     * own strings must never be encrypted.
+     */
+    var encryption: ObjectEncryption? = null
+
     init {
         (trailer["Encrypt"] as? PdfReference)?.let { dropped += it.number }
     }
@@ -69,14 +77,16 @@ internal class PdfFileRewriter(private val graph: PdfObjectGraph) {
                 addition(writer)
                 continue
             }
-            val value = if (number in dropped) null else replacements[number] ?: graph.object_(number)
+            val plain = if (number in dropped) null else replacements[number] ?: graph.object_(number)
+            val crypt = encryption
+            val value = if (crypt != null && plain != null) crypt.strings(plain) else plain
             when {
                 value is PdfStreamObject && name(value.dictionary["Type"]) in CONTAINERS ->
                     writer.writeObject(number, "null")
                 value is PdfStreamObject -> writer.writeStream(
                     number,
                     serialize(PdfDictionary(value.dictionary.entries - "Length")).removeSurrounding("<<", ">>"),
-                    value.raw,
+                    crypt?.stream(value.raw) ?: value.raw,
                 )
                 value != null -> writer.writeObject(number, serialize(value))
                 else -> writer.writeObject(number, "null")
@@ -85,7 +95,13 @@ internal class PdfFileRewriter(private val graph: PdfObjectGraph) {
 
         val extra = buildString {
             trailer["Info"]?.let { append("/Info ").append(serialize(it)).append(' ') }
-            trailer["ID"]?.let { append("/ID ").append(serialize(it)) }
+            val crypt = encryption
+            if (crypt != null) {
+                append("/Encrypt ${crypt.dictionaryNumber} 0 R ")
+                append("/ID ").append(serialize(PdfArrayObject(listOf(PdfStringObject(crypt.id), PdfStringObject(crypt.id)))))
+            } else {
+                trailer["ID"]?.let { append("/ID ").append(serialize(it)) }
+            }
         }
         writer.finish(root.number, extra)
     }
@@ -100,5 +116,22 @@ internal class PdfFileRewriter(private val graph: PdfObjectGraph) {
     private companion object {
         /** Containers rebuilt as loose objects and a plain xref. */
         val CONTAINERS = setOf("ObjStm", "XRef")
+    }
+}
+
+/** What [PdfFileRewriter] needs to write a file encrypted. */
+internal interface ObjectEncryption {
+    val dictionaryNumber: Int
+    val id: ByteArray
+    fun stream(bytes: ByteArray): ByteArray
+    fun string(bytes: ByteArray): ByteArray
+
+    /** [value] with every string inside it — at any depth — encrypted. */
+    fun strings(value: PdfObject): PdfObject = when (value) {
+        is PdfStringObject -> PdfStringObject(string(value.bytes))
+        is PdfArrayObject -> PdfArrayObject(value.items.map { strings(it) })
+        is PdfDictionary -> PdfDictionary(value.entries.mapValues { strings(it.value) })
+        is PdfStreamObject -> PdfStreamObject(strings(value.dictionary) as PdfDictionary, value.raw)
+        else -> value
     }
 }

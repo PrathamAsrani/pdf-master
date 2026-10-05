@@ -15,6 +15,22 @@ import app.pdfmaster.core.office.ConversionAudit
 import app.pdfmaster.core.office.DocReader
 import app.pdfmaster.core.office.DocxReader
 import app.pdfmaster.core.office.DocxWriter
+import app.pdfmaster.core.model.Slide
+import app.pdfmaster.core.model.SlideRect
+import app.pdfmaster.core.model.SlideShape
+import app.pdfmaster.core.office.PptxReader
+import app.pdfmaster.core.office.PptxWriter
+import app.pdfmaster.core.pdf.PdfImage
+import app.pdfmaster.core.pdf.PdfSlideExtractor
+import app.pdfmaster.core.pdf.SlidePdfWriter
+import app.pdfmaster.core.model.Cell
+import app.pdfmaster.core.model.TextRun
+import app.pdfmaster.core.model.ParagraphStyle
+import app.pdfmaster.core.model.Workbook
+import app.pdfmaster.core.model.Worksheet
+import app.pdfmaster.core.office.XlsxReader
+import app.pdfmaster.core.office.XlsxWriter
+import app.pdfmaster.core.pdf.PdfTableExtractor
 import app.pdfmaster.core.office.OfficeFormatException
 import app.pdfmaster.core.pdf.DocumentPdfWriter
 import app.pdfmaster.core.pdf.PdfPageRenderer
@@ -67,12 +83,14 @@ class ConvertDocumentUseCase(
         runCatching {
             val bytes = read(source) ?: error("That file could not be opened.")
             val name = storage.displayNameFor(source)
-            val format = DocumentFormat.sniff(bytes.copyOf(minOf(16, bytes.size)), name)
+            val format = DocumentFormat.sniff(bytes.copyOf(minOf(DocumentFormat.SNIFF_BYTES, bytes.size)), name)
                 ?: error("That is not a Word document or a PDF.")
 
             when (format) {
                 DocumentFormat.PDF -> pdfToWord(source, bytes, name, onProgress)
                 DocumentFormat.DOCX, DocumentFormat.DOC -> wordToPdf(bytes, format, name, onProgress)
+                DocumentFormat.PPTX -> presentationToPdf(bytes, name, onProgress)
+                DocumentFormat.XLSX -> spreadsheetToPdf(bytes, name, onProgress)
             }
         }.recoverCatching { error ->
             throw when (error) {
@@ -85,12 +103,14 @@ class ConvertDocumentUseCase(
 
     /** The format a file is in, for the UI to show before anything is converted. */
     suspend fun inspect(source: Uri): DocumentFormat? = withContext(Dispatchers.IO) {
-        val header = ByteArray(16)
+        // Enough bytes to see inside a zip: a .docx and a .pptx share their
+        // first sixteen, and only the parts named within tell them apart.
+        val header = ByteArray(DocumentFormat.SNIFF_BYTES)
         val read = runCatching {
             context.contentResolver.openInputStream(source)?.use { it.read(header) }
         }.getOrNull() ?: return@withContext null
         if (read <= 0) return@withContext null
-        DocumentFormat.sniff(header, storage.displayNameFor(source))
+        DocumentFormat.sniff(header.copyOf(read), storage.displayNameFor(source))
     }
 
     // ---- Word to PDF --------------------------------------------------------
@@ -264,6 +284,329 @@ class ConvertDocumentUseCase(
         )
     }
 
+    // ---- presentations ------------------------------------------------------
+
+    /**
+     * A .pptx to a PDF, one page per slide, at the slide's own size.
+     *
+     * The page is the shape of the slide, not A4: a widescreen deck printed onto
+     * portrait paper is bordered with white and unreadable at the back of a
+     * room, and that is what most converters produce.
+     */
+    private fun presentationToPdf(
+        bytes: ByteArray,
+        sourceName: String?,
+        onProgress: (Int, Int) -> Unit,
+    ): ConversionResult {
+        val deck = PptxReader().read(bytes.inputStream())
+        if (deck.isEmpty) error("That presentation has no slides.")
+        onProgress(0, deck.slides.size)
+
+        val faces = fonts.faces() ?: error("This device has no usable font.")
+        val target = storage.uniqueFile(baseName(sourceName), "pdf")
+        // Only JPEG can be handed to a PDF image XObject, so anything else is
+        // transcoded first — the same rule the document writer follows.
+        val images: List<PdfImage?> = deck.images.map { image ->
+            // Only JPEG can be handed to a PDF image XObject: a PNG's bytes are
+            // not raw samples, and labelling them DCTDecode makes a page no
+            // reader can draw. Anything else is transcoded first.
+            val jpeg = toJpeg(image)
+            if (jpeg.mimeType.equals("image/jpeg", true) && jpeg.widthPx > 0) {
+                PdfImage(jpeg = jpeg.bytes, widthPx = jpeg.widthPx, heightPx = jpeg.heightPx)
+            } else {
+                null
+            }
+        }
+
+        val pages = target.outputStream().use { out ->
+            SlidePdfWriter(faces).write(deck, out, images)
+        }
+        onProgress(pages, pages)
+
+        val document = PdfFile(
+            id = UUID.randomUUID().toString(),
+            name = target.name,
+            path = target.absolutePath,
+            pageCount = pages,
+            sizeBytes = target.length(),
+            createdAt = System.currentTimeMillis(),
+            lastOpenedAt = System.currentTimeMillis(),
+        )
+
+        val notes = buildList {
+            add("Each slide became one page, at the slide's own size.")
+            add("Fonts are substituted, so lines may break in different places.")
+            addAll(deck.notes)
+            if (images.any { it == null } && deck.images.isNotEmpty()) {
+                add("Some pictures could not be read and were left out.")
+            }
+        }
+
+        return ConversionResult(
+            file = target,
+            format = DocumentFormat.PDF,
+            pageCount = pages,
+            sizeBytes = target.length(),
+            document = document,
+            notes = notes,
+        )
+    }
+
+    /**
+     * A PDF to a .pptx, one slide per page.
+     *
+     * Same rule as PDF to Word, for the same reason: a page with a text layer
+     * becomes real, editable text boxes on the slide, and a page without one —
+     * a scan, or anything this app exported from photographs — keeps the page
+     * image. Inventing words for a page that has none would be worse than
+     * saying plainly that the slide is a picture.
+     */
+    suspend fun pdfToPresentation(
+        source: Uri,
+        onProgress: (Int, Int) -> Unit = { _, _ -> },
+    ): Result<ConversionResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = read(source) ?: error("That file could not be opened.")
+            val sourceName = storage.displayNameFor(source)
+            val extraction = PdfSlideExtractor().extract(bytes)
+            if (extraction.deck.isEmpty) error("That PDF could not be read.")
+
+            val slides = extraction.deck.slides.toMutableList()
+            val images = mutableListOf<DocImage>()
+            val total = slides.size
+
+            // Opened only when some page has no text — rendering every page of a
+            // text PDF would be slow and would throw its text away.
+            val renderer = if (extraction.pagesWithoutText.isNotEmpty()) {
+                runCatching { openRenderer(source) }.getOrNull()
+            } else {
+                null
+            }
+
+            try {
+                extraction.pagesWithoutText.forEachIndexed { done, index ->
+                    onProgress(done, total)
+                    val bitmap = renderer?.renderPage(index, PAGE_IMAGE_WIDTH_PX) ?: return@forEachIndexed
+                    images += DocImage(
+                        bytes = encodeJpeg(bitmap),
+                        mimeType = "image/jpeg",
+                        widthPx = bitmap.width,
+                        heightPx = bitmap.height,
+                    )
+                    bitmap.recycle()
+                    slides[index] = Slide(
+                        shapes = listOf(
+                            SlideShape.Picture(
+                                rect = SlideRect(
+                                    leftPt = 0f,
+                                    topPt = 0f,
+                                    widthPt = extraction.deck.widthPt,
+                                    heightPt = extraction.deck.heightPt,
+                                ),
+                                imageIndex = images.size - 1,
+                            )
+                        ),
+                        title = "Page ${index + 1}",
+                    )
+                }
+            } finally {
+                renderer?.close()
+            }
+            onProgress(total, total)
+
+            val deck = extraction.deck.copy(slides = slides, images = images)
+            val target = storage.uniqueFile(baseName(sourceName), "pptx")
+            PptxWriter().write(deck, target)
+
+            val pictures = extraction.pagesWithoutText.size
+            val notes = buildList {
+                when {
+                    pictures == total -> add(
+                        "This PDF has no text layer — it is a scan or was exported as images — so " +
+                            "every slide is a picture of its page.",
+                    )
+                    pictures > 0 -> add("$pictures of $total slides had no text and are pictures.")
+                }
+                if (pictures < total) {
+                    add("Text became editable text boxes, one per line, where the page put them.")
+                }
+                if (extraction.mixedPageSizes) {
+                    add("The pages were not all one size, so every slide uses the first page's.")
+                }
+                add("Slides are ${Math.round(deck.widthPt)} by ${Math.round(deck.heightPt)} points.")
+                add("This app has no slide viewer, so share the file or save it somewhere to open it.")
+            }
+
+            ConversionResult(
+                file = target,
+                format = DocumentFormat.PPTX,
+                pageCount = total,
+                sizeBytes = target.length(),
+                document = null,
+                notes = notes,
+            )
+        }
+    }
+
+    // ---- spreadsheets -------------------------------------------------------
+
+    /**
+     * A .xlsx to a PDF: every sheet becomes a heading and a table.
+     *
+     * Reuses the document writer rather than adding a fourth: a spreadsheet
+     * printed onto pages *is* a flowing document with a table in it, and the
+     * writer already breaks a long table across pages and repeats nothing it
+     * should not.
+     */
+    private fun spreadsheetToPdf(
+        bytes: ByteArray,
+        sourceName: String?,
+        onProgress: (Int, Int) -> Unit,
+    ): ConversionResult {
+        val workbook = XlsxReader().read(bytes.inputStream())
+        if (workbook.isEmpty) error("That workbook has no data in it.")
+
+        val sheets = workbook.sheets.filterNot { it.isEmpty }
+        val blocks = mutableListOf<DocBlock>()
+
+        sheets.forEachIndexed { index, sheet ->
+            onProgress(index, sheets.size)
+            if (index > 0) blocks += DocBlock.PageBreak
+            // Named even when there is one sheet: a page of numbers with no
+            // heading is a page nobody can place a week later.
+            blocks += DocBlock.Text(
+                runs = listOf(TextRun(sheet.name, bold = true)),
+                style = ParagraphStyle.HEADING_2,
+            )
+            blocks += DocBlock.Table(
+                rows = sheet.rows.map { row ->
+                    row.map { cell -> listOf(TextRun(cell.text, bold = cell.bold)) }
+                },
+            )
+        }
+        onProgress(sheets.size, sheets.size)
+
+        val target = storage.uniqueFile(baseName(sourceName), "pdf")
+        // Landscape: a sheet is wider than it is tall far more often than not,
+        // and a table squeezed onto portrait loses its right-hand columns.
+        val widest = sheets.maxOfOrNull { it.columnCount } ?: 0
+        val page = if (widest > PORTRAIT_COLUMN_LIMIT) {
+            PageSetup(widthPt = 842f, heightPt = 595f)
+        } else {
+            PageSetup()
+        }
+        // DocumentPdfWriter, not writeAndVerify: that one writes a .docx and
+        // audits it, which is the other direction entirely. Reusing it here
+        // produced a zip named .pdf that nothing could open.
+        val faces = fonts.faces() ?: error("No usable font was found on this device.")
+        val document = RichDocument(blocks = blocks, page = page)
+        val pageCount = target.outputStream().use { output ->
+            DocumentPdfWriter(faces).write(document, output)
+        }
+
+        val saved = PdfFile(
+            id = UUID.randomUUID().toString(),
+            name = target.name,
+            path = target.absolutePath,
+            pageCount = pageCount,
+            sizeBytes = target.length(),
+            createdAt = System.currentTimeMillis(),
+            lastOpenedAt = System.currentTimeMillis(),
+        )
+
+        val notes = buildList {
+            add(
+                if (sheets.size == 1) "One sheet became one table."
+                else "${sheets.size} sheets, each starting on its own page.",
+            )
+            if (page.isLandscape) add("Set landscape, because the widest sheet has $widest columns.")
+            addAll(workbook.notes)
+            add("Formulas are not carried across — the values they produced are.")
+        }
+
+        return ConversionResult(
+            file = target,
+            format = DocumentFormat.PDF,
+            pageCount = pageCount,
+            sizeBytes = target.length(),
+            document = saved,
+            notes = notes,
+        )
+    }
+
+    /**
+     * A PDF to a .xlsx, one sheet per table found.
+     *
+     * The hard part is not writing the workbook, it is deciding what on a page
+     * is a table at all — see [PdfTableExtractor], which reads the ruling lines
+     * where a document drew them and falls back to the channels of whitespace
+     * where it did not. A page with neither produces no sheet, and the UI says
+     * so rather than handing back an empty workbook.
+     */
+    suspend fun pdfToSpreadsheet(
+        source: Uri,
+        onProgress: (Int, Int) -> Unit = { _, _ -> },
+    ): Result<ConversionResult> = withContext(Dispatchers.IO) {
+        runCatching {
+            val bytes = read(source) ?: error("That file could not be opened.")
+            val sourceName = storage.displayNameFor(source)
+            onProgress(0, 1)
+
+            val tables = PdfTableExtractor().extract(bytes).filterNot { it.isEmpty }
+            if (tables.isEmpty()) {
+                error(
+                    "No tables were found in that PDF. It may be a scan, or its figures may not be " +
+                        "laid out in columns.",
+                )
+            }
+
+            val sheets = tables.mapIndexed { index, table ->
+                onProgress(index, tables.size)
+                Worksheet(
+                    name = "Page ${table.pageIndex + 1}" + if (tables.count { it.pageIndex == table.pageIndex } > 1) {
+                        " (${index + 1})"
+                    } else {
+                        ""
+                    },
+                    rows = table.rows.mapIndexed { rowIndex, row ->
+                        // The first row of a table is nearly always its header.
+                        row.map { Cell.of(it, bold = rowIndex == 0) }
+                    },
+                )
+            }
+            onProgress(tables.size, tables.size)
+
+            val target = storage.uniqueFile(baseName(sourceName), "xlsx")
+            XlsxWriter().write(Workbook(sheets = sheets), target)
+
+            val lattice = tables.count { it.method == PdfTableExtractor.Method.LATTICE }
+            val numbers = sheets.sumOf { sheet -> sheet.rows.sumOf { row -> row.count { it.number != null } } }
+            val notes = buildList {
+                add(
+                    if (tables.size == 1) "One table found, on its own sheet."
+                    else "${tables.size} tables found, each on its own sheet.",
+                )
+                // Worth distinguishing: one is read from the document, the
+                // other is inferred, and they do not deserve equal trust.
+                when {
+                    lattice == tables.size -> add("Read from the table's own ruling lines, so the columns are the document's.")
+                    lattice == 0 -> add("No ruled tables, so columns were inferred from the spacing. Check them.")
+                    else -> add("$lattice of ${tables.size} came from ruling lines; the rest were inferred from spacing. Check those.")
+                }
+                add("$numbers cells came across as numbers you can total; the rest are text.")
+            }
+
+            ConversionResult(
+                file = target,
+                format = DocumentFormat.XLSX,
+                pageCount = tables.size,
+                sizeBytes = target.length(),
+                document = null,
+                notes = notes,
+            )
+        }
+    }
+
     /** What the check found, and the sentence the UI shows for it. */
     private class AuditOutcome(val percent: Int, val rebuilt: Boolean) {
         val note: String
@@ -353,6 +696,9 @@ class ConvertDocumentUseCase(
         sourceName?.substringBeforeLast('.')?.trim()?.ifBlank { null } ?: "Converted"
 
     private companion object {
+        /** Wider than this and a sheet needs the page turned on its side. */
+        const val PORTRAIT_COLUMN_LIMIT = 5
+
         const val MAX_INPUT_BYTES = 128L * 1024 * 1024
         const val PAGE_IMAGE_WIDTH_PX = 1400
         const val JPEG_QUALITY = 80

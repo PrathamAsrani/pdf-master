@@ -19,6 +19,7 @@
     <string name="camera_next">Next</string>
     <string name="camera_shutter">Take photo</string>
     <string name="camera_flash">Flash</string>
+    <string name="camera_zoom_to">Zoom to %s</string>
     <string name="camera_empty">Captured pages land here</string>
     <string name="camera_count">%1$d captured</string>
     <string name="camera_unavailable">No camera is available on this device.</string>
@@ -37,9 +38,12 @@
     <!-- 16 Crop -->
     <string name="crop_title">Adjust corners</string>
     <string name="crop_apply">Apply</string>
-    <string name="crop_hint">Drag a handle to move a corner, or drag a line to move that whole side.</string>
+    <string name="crop_hint">Corners are set to the page edges found. Drag a handle to adjust it, or a line to move that side.</string>
     <string name="crop_reset">Reset</string>
     <string name="crop_auto">Auto</string>
+    <string name="crop_hint_manual">Drag a handle to move a corner, or drag a line to move that whole side.</string>
+    <string name="crop_detecting">Finding…</string>
+    <string name="crop_no_page">No page edge found — drag the corners onto the page.</string>
     <string name="crop_rotate">Rotate</string>
 
     <!-- 17 Export -->

@@ -18,7 +18,7 @@
     <string name="merge_saved">Merged and saved.</string>
 
     <string name="split_title">Split PDF</string>
-    <string name="split_subtitle">%1$s · %2$d pages · choose how to break it up</string>
+    <string name="split_subtitle">%1$s · %2$s</string>
     <string name="split_sub">%1$s · %2$d pages</string>
     <string name="split_how">How to split it</string>
     <string name="split_mode_ranges">By range</string>
@@ -61,4 +61,19 @@
         <item quantity="other">%d pages</item>
     </plurals>
     <string name="split_file_chip">%1$d · %2$s</string>
+    <string name="protect_title">Protect PDF</string>
+    <string name="protect_intro_title">Lock it with a password</string>
+    <string name="protect_intro_body">A protected copy is saved beside the original. It opens only with the password — in this app, Adobe Acrobat, Chrome or any PDF reader. AES-256 encryption, done on this phone.</string>
+    <string name="protect_password">Password</string>
+    <string name="protect_confirm">Type it again</string>
+    <string name="protect_show">Show password</string>
+    <string name="protect_hide">Hide password</string>
+    <string name="protect_too_short">Use at least %d characters.</string>
+    <string name="protect_mismatch">The two passwords are different.</string>
+    <string name="protect_already">This PDF already has a password. Open it and use Remove password first.</string>
+    <string name="protect_failed">This PDF could not be protected. It may be damaged.</string>
+    <string name="protect_warning">Keep the password safe. If it is forgotten, nobody — not even this app — can open the protected copy. Your original stays unlocked.</string>
+    <string name="protect_action">Protect PDF</string>
+    <string name="protect_working">Protecting…</string>
+    <string name="protect_done">Protected and saved.</string>
 </resources>

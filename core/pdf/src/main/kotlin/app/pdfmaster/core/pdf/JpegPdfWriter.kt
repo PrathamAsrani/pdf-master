@@ -66,6 +66,8 @@ internal class JpegPdfWriter(output: OutputStream, private val pageCount: Int) {
         jpegWidth: Int,
         jpegHeight: Int,
         imageRect: PointRect,
+        color: JpegColor = JpegColor.RGB,
+        quarterTurns: Int = 0,
     ) {
         require(pagesWritten < pageCount) { "More pages written than declared." }
         val index = pagesWritten
@@ -81,13 +83,12 @@ internal class JpegPdfWriter(output: OutputStream, private val pageCount: Int) {
                 "/Contents $contents 0 R >>",
         )
 
-        // q/Q brackets the one transform: scale the unit image square to the
-        // rectangle, move it into place, draw it. No text operator exists here.
-        val left = num(imageRect.left)
-        val bottom = num(heightPt - imageRect.bottom)
+        // q/Q brackets the one transform: map the unit image square onto the
+        // rectangle, turned if asked, and draw it. No text operator exists here.
+        val matrix = placement(imageRect, heightPt, quarterTurns).joinToString(" ") { num(it) }
         val stream = buildString {
             append("q\n")
-            append("${num(imageRect.width)} 0 0 ${num(imageRect.height)} $left $bottom cm\n")
+            append("$matrix cm\n")
             append("/$IMAGE_NAME Do\n")
             append("Q\n")
         }.toByteArray(Charsets.ISO_8859_1)
@@ -97,12 +98,35 @@ internal class JpegPdfWriter(output: OutputStream, private val pageCount: Int) {
             image,
             "<< /Type /XObject /Subtype /Image " +
                 "/Width $jpegWidth /Height $jpegHeight " +
-                "/ColorSpace /DeviceRGB /BitsPerComponent 8 " +
+                "/ColorSpace ${color.pdfName} /BitsPerComponent 8 " +
                 "/Filter /DCTDecode /Length ${jpeg.size} >>",
             jpeg,
         )
 
         pagesWritten++
+    }
+
+    /**
+     * The `cm` matrix that draws the image's unit square into [rect], turned
+     * [quarterTurns] times clockwise. [rect] is the box the picture fills *as
+     * seen*, already the right way round.
+     *
+     * An image's unit square has its first sample row at the top: u runs along
+     * the image's width, v up its height. Turning is a matter of which edge of
+     * the box each of those lands on — no pixel is touched, which is what lets
+     * a sideways phone photo go in as its original bytes.
+     */
+    private fun placement(rect: PointRect, pageHeight: Int, quarterTurns: Int): FloatArray {
+        val x = rect.left
+        val y = pageHeight - rect.bottom
+        val w = rect.width
+        val h = rect.height
+        return when (Math.floorMod(quarterTurns, 4)) {
+            1 -> floatArrayOf(0f, -h, w, 0f, x, y + h)
+            2 -> floatArrayOf(-w, 0f, 0f, -h, x + w, y + h)
+            3 -> floatArrayOf(0f, h, -w, 0f, x + w, y)
+            else -> floatArrayOf(w, 0f, 0f, h, x, y)
+        }
     }
 
     /** Cross-reference table and trailer. Nothing may be written after this. */
@@ -178,4 +202,10 @@ private class CountingOutputStream(private val delegate: OutputStream) : OutputS
     override fun flush() = delegate.flush()
 
     override fun close() = delegate.close()
+}
+
+/** The colour spaces a JPEG embedded unchanged can be in. See [JpegInfo.embeddable]. */
+internal enum class JpegColor(val pdfName: String) {
+    GRAY("/DeviceGray"),
+    RGB("/DeviceRGB"),
 }

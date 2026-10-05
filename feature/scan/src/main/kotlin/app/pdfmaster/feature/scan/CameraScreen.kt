@@ -1,7 +1,24 @@
 package app.pdfmaster.feature.scan
 
 import android.content.Context
+import androidx.camera.core.AspectRatio
+import androidx.camera.core.Camera
 import androidx.camera.core.CameraSelector
+import androidx.camera.core.FocusMeteringAction
+import androidx.camera.core.resolutionselector.AspectRatioStrategy
+import androidx.camera.core.resolutionselector.ResolutionSelector
+import androidx.camera.core.resolutionselector.ResolutionStrategy
+import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.detectTransformGestures
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import java.util.concurrent.TimeUnit
 import androidx.camera.core.ImageCapture
 import androidx.camera.core.ImageCaptureException
 import androidx.camera.core.Preview
@@ -78,13 +95,23 @@ internal fun CameraScreen(
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var imageCapture by remember { mutableStateOf<ImageCapture?>(null) }
+    var camera by remember { mutableStateOf<Camera?>(null) }
     var flashOn by remember { mutableStateOf(false) }
     var capturing by remember { mutableStateOf(false) }
+    var zoomRatio by remember { mutableFloatStateOf(1f) }
+    var minZoom by remember { mutableFloatStateOf(1f) }
+    var maxZoom by remember { mutableFloatStateOf(1f) }
+    var focusPoint by remember { mutableStateOf<Offset?>(null) }
     val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val shutterLabel = stringResource(R.string.camera_shutter)
 
+    // FIT, not FILL: the preview shows the whole 4:3 frame the photo is taken
+    // at, so what is inside the guide on screen is what lands on the page.
+    // Filling the box cropped the preview and the photo then held more than
+    // anyone had seen.
     val previewView = remember {
         PreviewView(context).apply {
-            scaleType = PreviewView.ScaleType.FILL_CENTER
+            scaleType = PreviewView.ScaleType.FIT_CENTER
         }
     }
 
@@ -93,19 +120,33 @@ internal fun CameraScreen(
         provider.addListener({
             runCatching {
                 val cameraProvider = provider.get()
-                val preview = Preview.Builder().build().also {
-                    it.surfaceProvider = previewView.surfaceProvider
-                }
+                val preview = Preview.Builder()
+                    .setResolutionSelector(fourThree(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY))
+                    .build()
+                    .also { it.surfaceProvider = previewView.surfaceProvider }
+                // The settings that make text sharp: the sensor's full 4:3
+                // frame at its highest resolution, the quality pipeline (which
+                // lets the camera focus, expose and denoise properly before the
+                // shot instead of grabbing the next frame), and JPEG at 95 so
+                // fine print is not smeared into blocks.
                 val capture = ImageCapture.Builder()
-                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MINIMIZE_LATENCY)
+                    .setCaptureMode(ImageCapture.CAPTURE_MODE_MAXIMIZE_QUALITY)
+                    .setResolutionSelector(fourThree(ResolutionStrategy.HIGHEST_AVAILABLE_STRATEGY))
+                    .setJpegQuality(JPEG_QUALITY)
                     .build()
                 cameraProvider.unbindAll()
-                cameraProvider.bindToLifecycle(
+                val bound = cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     CameraSelector.DEFAULT_BACK_CAMERA,
                     preview,
                     capture,
                 )
+                bound.cameraInfo.zoomState.observe(lifecycleOwner) { state ->
+                    zoomRatio = state.zoomRatio
+                    minZoom = state.minZoomRatio
+                    maxZoom = state.maxZoomRatio
+                }
+                camera = bound
                 imageCapture = capture
             }
         }, ContextCompat.getMainExecutor(context))
@@ -113,6 +154,7 @@ internal fun CameraScreen(
         onDispose {
             runCatching { provider.get().unbindAll() }
             imageCapture = null
+            camera = null
         }
     }
 
@@ -141,29 +183,84 @@ internal fun CameraScreen(
             )
         }
 
-        // Viewfinder with the alignment guide inside it.
+        // Viewfinder with the alignment guide inside it, at the photo's own 3:4.
         Box(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
-                .padding(horizontal = IndustryTheme.space.s4)
-                .blueprint(DarkField.line, corners = false),
+                .padding(horizontal = IndustryTheme.space.s4),
+            contentAlignment = Alignment.Center,
         ) {
-            AndroidView(
-                factory = { previewView },
-                modifier = Modifier.fillMaxSize(),
-            )
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
-                    .padding(horizontal = 18.dp, vertical = 24.dp)
-                    .drawBehind {
-                        drawRect(
-                            color = DarkField.interactive,
-                            style = Stroke(width = 1.5.dp.toPx()),
-                        )
-                    },
-            )
+                    .aspectRatio(PREVIEW_ASPECT)
+                    .blueprint(DarkField.line, corners = false),
+            ) {
+                AndroidView(
+                    factory = { previewView },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 18.dp, vertical = 24.dp)
+                        .drawBehind {
+                            drawRect(
+                                color = DarkField.interactive,
+                                style = Stroke(width = 1.5.dp.toPx()),
+                            )
+                        },
+                )
+                // Gestures over the preview: pinch to zoom, tap to focus there.
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .pointerInput(camera) {
+                            detectTransformGestures { _, _, scale, _ ->
+                                val target = CameraZoom.pinch(zoomRatio, scale, minZoom, maxZoom)
+                                camera?.cameraControl?.setZoomRatio(target)
+                            }
+                        }
+                        .pointerInput(camera) {
+                            detectTapGestures { tap ->
+                                val control = camera?.cameraControl ?: return@detectTapGestures
+                                val point = previewView.meteringPointFactory.createPoint(tap.x, tap.y)
+                                val action = FocusMeteringAction.Builder(
+                                    point,
+                                    FocusMeteringAction.FLAG_AF or FocusMeteringAction.FLAG_AE,
+                                ).setAutoCancelDuration(FOCUS_HOLD_SECONDS, TimeUnit.SECONDS).build()
+                                control.startFocusAndMetering(action)
+                                focusPoint = tap
+                            }
+                        }
+                        .drawBehind {
+                            focusPoint?.let { p ->
+                                drawCircle(
+                                    color = DarkField.onField,
+                                    radius = 34.dp.toPx(),
+                                    center = p,
+                                    style = Stroke(width = 1.5.dp.toPx()),
+                                )
+                            }
+                        },
+                )
+                ZoomChips(
+                    ratio = zoomRatio,
+                    min = minZoom,
+                    max = maxZoom,
+                    onSelect = { camera?.cameraControl?.setZoomRatio(it) },
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 32.dp),
+                )
+            }
+        }
+        // The focus ring fades out once the camera has had time to settle.
+        LaunchedEffect(focusPoint) {
+            if (focusPoint != null) {
+                kotlinx.coroutines.delay(FOCUS_RING_MS)
+                focusPoint = null
+            }
         }
 
         // Capture strip.
@@ -239,6 +336,8 @@ internal fun CameraScreen(
             Box(
                 modifier = Modifier
                     .size(70.dp)
+                    .alpha(if (capturing) 0.4f else 1f)
+                    .semantics { contentDescription = shutterLabel }
                     .clip(CircleShape)
                     .drawBehind {
                         drawCircle(
@@ -277,6 +376,60 @@ internal fun CameraScreen(
         }
     }
 }
+
+/**
+ * Zoom steps over the preview, with the live ratio while pinching between
+ * them. Round, like the system camera's — the one place in the viewfinder a
+ * square chip would read as a button for something else.
+ */
+@Composable
+private fun ZoomChips(ratio: Float, min: Float, max: Float, onSelect: (Float) -> Unit, modifier: Modifier = Modifier) {
+    val presets = CameraZoom.presets(min, max)
+    if (presets.size < 2) return
+    val selected = CameraZoom.selectedPreset(ratio, presets)
+    Row(
+        modifier = modifier
+            .clip(CircleShape)
+            .background(DarkField.fieldDeep.copy(alpha = 0.72f))
+            .padding(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        presets.forEach { preset ->
+            val lit = selected == preset
+            // Between steps, the nearest step below shows the live ratio instead.
+            val showsLive = selected == null && preset == presets.lastOrNull { it <= ratio }
+            val text = if (showsLive) CameraZoom.label(ratio) else CameraZoom.label(preset)
+            val description = stringResource(R.string.camera_zoom_to, CameraZoom.label(preset))
+            Box(
+                modifier = Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(if (lit || showsLive) DarkField.onField.copy(alpha = 0.92f) else androidx.compose.ui.graphics.Color.Transparent)
+                    .semantics { contentDescription = description }
+                    .clickable { onSelect(preset) },
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = text,
+                    style = IndustryTheme.type.label,
+                    color = if (lit || showsLive) DarkField.field else DarkField.onField,
+                )
+            }
+        }
+    }
+}
+
+/** 4:3 — the sensor's own shape, so nothing is cropped away — at [strategy]. */
+private fun fourThree(strategy: ResolutionStrategy) = ResolutionSelector.Builder()
+    .setAspectRatioStrategy(AspectRatioStrategy(AspectRatio.RATIO_4_3, AspectRatioStrategy.FALLBACK_RULE_AUTO))
+    .setResolutionStrategy(strategy)
+    .build()
+
+private const val JPEG_QUALITY = 95
+private const val PREVIEW_ASPECT = 3f / 4f
+private const val FOCUS_HOLD_SECONDS = 5L
+private const val FOCUS_RING_MS = 1200L
 
 /** Bridges CameraX's callback API to a suspend call. */
 private suspend fun ImageCapture.takePictureTo(context: Context, target: File): Boolean =

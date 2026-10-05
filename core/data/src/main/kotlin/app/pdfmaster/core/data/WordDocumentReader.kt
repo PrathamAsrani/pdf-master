@@ -3,14 +3,11 @@ package app.pdfmaster.core.data
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
-import android.net.Uri
 import app.pdfmaster.core.model.DocumentFormat
 import app.pdfmaster.core.model.RichDocument
 import app.pdfmaster.core.office.DocReader
 import app.pdfmaster.core.office.DocxReader
 import app.pdfmaster.core.office.OfficeFormatException
-import java.io.ByteArrayOutputStream
-import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -58,11 +55,13 @@ class WordDocumentReader(
             val (bytes, name) = read(source)
             if (bytes.isEmpty()) error("That file is empty.")
 
-            val format = DocumentFormat.sniff(bytes.copyOf(minOf(16, bytes.size)), name)
+            val format = DocumentFormat.sniff(bytes.copyOf(minOf(DocumentFormat.SNIFF_BYTES, bytes.size)), name)
             val document = when (format) {
                 DocumentFormat.DOCX -> DocxReader().read(bytes.inputStream())
                 DocumentFormat.DOC -> DocReader().read(bytes)
                 DocumentFormat.PDF -> error("That is a PDF. Open it in the reader instead.")
+                DocumentFormat.PPTX -> error("That is a PowerPoint file. Convert it to a PDF to read it.")
+                DocumentFormat.XLSX -> error("That is an Excel file. Convert it to a PDF to read it.")
                 null -> error("That is not a Word document.")
             }
             if (document.isEmpty) error("That document has no text in it.")
@@ -83,29 +82,8 @@ class WordDocumentReader(
         }
     }
 
-    private fun read(source: String): Pair<ByteArray, String?> {
-        if (!source.contains("://")) {
-            val file = File(source)
-            if (!file.isFile) error("That file is no longer on this device.")
-            if (file.length() > MAX_INPUT_BYTES) error("That document is too large to open.")
-            return file.readBytes() to file.name
-        }
-        val uri = Uri.parse(source)
-        val bytes = context.contentResolver.openInputStream(uri)?.use { input ->
-            val out = ByteArrayOutputStream()
-            val buffer = ByteArray(64 * 1024)
-            var total = 0L
-            while (true) {
-                val read = input.read(buffer)
-                if (read < 0) break
-                total += read
-                if (total > MAX_INPUT_BYTES) error("That document is too large to open.")
-                out.write(buffer, 0, read)
-            }
-            out.toByteArray()
-        } ?: error("That file could not be opened.")
-        return bytes to storage.displayNameFor(uri)
-    }
+    private fun read(source: String): Pair<ByteArray, String?> =
+        readSource(context, storage, source, MAX_INPUT_BYTES)
 
     /**
      * Decoded at a bounded size. A scanned page inside a .docx is routinely

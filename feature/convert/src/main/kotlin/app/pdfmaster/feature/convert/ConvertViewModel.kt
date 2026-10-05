@@ -23,14 +23,29 @@ internal data class ConvertUiState(
     val total: Int = 0,
     val result: ConversionResult? = null,
     val error: String? = null,
+    /** Which target the user picked, where there is more than one. */
+    val chosenTarget: DocumentFormat? = null,
 ) {
-    /** What the chosen file will become, which is the whole choice the user makes. */
-    val targetFormat: DocumentFormat?
+    /**
+     * What the chosen file can become.
+     *
+     * A PDF can go two ways now, so this is a list rather than an answer: only
+     * the source decides how many there are, and the user decides between them.
+     */
+    val targetOptions: List<DocumentFormat>
         get() = when (sourceFormat) {
-            DocumentFormat.PDF -> DocumentFormat.DOCX
-            DocumentFormat.DOC, DocumentFormat.DOCX -> DocumentFormat.PDF
-            null -> null
+            DocumentFormat.PDF ->
+                listOf(DocumentFormat.DOCX, DocumentFormat.PPTX, DocumentFormat.XLSX)
+            DocumentFormat.DOC, DocumentFormat.DOCX,
+            DocumentFormat.PPTX, DocumentFormat.XLSX -> listOf(DocumentFormat.PDF)
+            null -> emptyList()
         }
+
+    /** What it will become: the one option, or the one that was picked. */
+    val targetFormat: DocumentFormat?
+        get() = chosenTarget ?: targetOptions.singleOrNull()
+
+    val needsChoice: Boolean get() = targetOptions.size > 1
 
     val progress: Float get() = if (total <= 0) 0f else completed.toFloat() / total
 }
@@ -56,13 +71,14 @@ internal class ConvertViewModel(private val container: AppContainer) : ViewModel
                 if (format == null) {
                     it.copy(
                         stage = ConvertStage.FAILED,
-                        error = "That is not a Word document or a PDF.",
+                        error = "That is not a Word, PowerPoint or Excel file, or a PDF.",
                     )
                 } else {
                     it.copy(
                         stage = ConvertStage.READY,
                         sourceName = container.storage.displayNameFor(uri),
                         sourceFormat = format,
+                        chosenTarget = null,
                         error = null,
                     )
                 }
@@ -70,14 +86,29 @@ internal class ConvertViewModel(private val container: AppContainer) : ViewModel
         }
     }
 
+    /** Picks between Word and PowerPoint when the source is a PDF. */
+    fun chooseTarget(format: DocumentFormat) {
+        _uiState.update { it.copy(chosenTarget = format) }
+    }
+
     fun convert() {
         val uri = source ?: return
-        if (_uiState.value.stage == ConvertStage.WORKING) return
+        val state = _uiState.value
+        if (state.stage == ConvertStage.WORKING) return
+        val target = state.targetFormat ?: return
         _uiState.update { it.copy(stage = ConvertStage.WORKING, completed = 0, total = 0) }
 
         viewModelScope.launch {
-            val outcome = container.convertDocument.convert(uri) { completed, total ->
+            val progress = { completed: Int, total: Int ->
                 _uiState.update { it.copy(completed = completed, total = total) }
+                Unit
+            }
+            // PDF to PowerPoint is its own entry point; everything else is
+            // decided from the source's own bytes.
+            val outcome = when (target) {
+                DocumentFormat.PPTX -> container.convertDocument.pdfToPresentation(uri, progress)
+                DocumentFormat.XLSX -> container.convertDocument.pdfToSpreadsheet(uri, progress)
+                else -> container.convertDocument.convert(uri, progress)
             }
             outcome
                 .onSuccess { result ->

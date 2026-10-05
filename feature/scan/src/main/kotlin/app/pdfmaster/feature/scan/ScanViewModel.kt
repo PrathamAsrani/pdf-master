@@ -80,14 +80,27 @@ internal class ScanViewModel(private val container: AppContainer) : ViewModel() 
 
     private fun appendFiles(files: List<File>) {
         if (files.isEmpty()) return
-        _uiState.update { state ->
-            state.copy(
-                pages = state.pages + files.map { file ->
-                    ScanPage(id = nextId++, imagePath = file.absolutePath)
-                },
-            )
+        val added = files.map { file -> ScanPage(id = nextId++, imagePath = file.absolutePath) }
+        _uiState.update { state -> state.copy(pages = state.pages + added) }
+        // Each new page gets its corners found in the background. Only a page
+        // still untouched is updated, so a crop the user set while this ran is
+        // never overwritten; a photo with no page found keeps the whole frame.
+        added.forEach { page ->
+            viewModelScope.launch {
+                val quad = withContext(Dispatchers.Default) { runCatching { edgeFinder.find(page) }.getOrNull() } ?: return@launch
+                _uiState.update { state ->
+                    state.copy(pages = state.pages.map { if (it.id == page.id && it.quad.isFull) it.copy(quad = quad) else it })
+                }
+                evict(page.id)
+            }
         }
     }
+
+    /** The page's edges found again — the crop editor's Auto button. Null when no page is found. */
+    suspend fun detectEdges(page: ScanPage): CropQuad? =
+        withContext(Dispatchers.Default) { runCatching { edgeFinder.find(page) }.getOrNull() }
+
+    private val edgeFinder = app.pdfmaster.core.pdf.PageEdgeFinder()
 
     fun remove(pageId: Long) {
         _uiState.update { state ->

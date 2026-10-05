@@ -1,0 +1,10 @@
+/* Tablet store art (2560x1440, 16:9): headline left, two real phone screens right. */
+@import url("kit.css");
+body, .t { width: 2560px; height: 1440px; overflow: hidden; background: #fff; position: relative; }
+.t .copy { position: absolute; left: 150px; top: 0; bottom: 0; width: 1020px; display: flex; flex-direction: column; justify-content: center; }
+.t h1 { text-align: left; margin: 0; font-size: 120px; line-height: 1.04; }
+.t .sub { text-align: left; padding: 0; margin-top: 40px; font-size: 48px; }
+.t .foot { text-align: left; padding: 0; margin-top: 50px; font-size: 32px; }
+.t .phone { top: 110px; transform: none; width: 560px; height: 1244px; padding: 14px; border-radius: 56px; }
+.t .phone img.screen { width: 532px; height: 1216px; border-radius: 44px; }
+.t .p1 { left: 1250px; } .t .p2 { left: 1890px; top: 190px; }

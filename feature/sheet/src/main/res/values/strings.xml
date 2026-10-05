@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="back">Back</string>
+    <string name="sheet_opening">Opening…</string>
+    <string name="sheet_title_fallback">Spreadsheet</string>
+    <string name="sheet_failed_title">This file could not be opened</string>
+    <string name="sheet_retry">Try again</string>
+    <string name="sheet_summary">%1$s · %2$d × %3$d</string>
+    <string name="sheet_empty">This sheet is empty.</string>
+    <string name="sheet_tap_hint">Tap a cell to see all of it.</string>
+    <string name="sheet_cell_empty">(empty)</string>
+    <string name="sheet_zoom_in">Zoom in</string>
+    <string name="sheet_zoom_out">Zoom out</string>
+    <string name="sheet_tabs">Sheets</string>
+</resources>

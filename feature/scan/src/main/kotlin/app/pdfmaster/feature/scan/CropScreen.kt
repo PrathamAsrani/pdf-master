@@ -18,7 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.ui.input.pointer.positionChange
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -34,6 +36,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.onSizeChanged
@@ -51,6 +54,12 @@ import app.pdfmaster.core.model.QuadPoint
 import app.pdfmaster.core.model.ScanPage
 import kotlin.math.abs
 import kotlin.math.hypot
+import kotlinx.coroutines.launch
+
+/** Big enough to see an edge clearly, small enough to leave the photo visible. */
+private val LOUPE_SIZE = 128.dp
+private val LOUPE_MARGIN = 8.dp
+private const val LOUPE_ZOOM = 2.5f
 
 /**
  * 16 Adjust corners.
@@ -72,8 +81,15 @@ internal fun CropScreen(
     onApply: (CropQuad) -> Unit,
     onRotate: () -> Unit,
     onCancel: () -> Unit,
+    detectEdges: suspend (ScanPage) -> CropQuad?,
 ) {
-    var quad by remember(page.id) { mutableStateOf(if (page.quad.isFull) CropQuad.INSET else page.quad) }
+    // The page arrives with its detected corners when a page was found; with
+    // none found, the editor starts on a slight inset — the whole frame would
+    // put the handles on the screen edge where they are hard to grab.
+    var quad by remember(page.id, page.quad) { mutableStateOf(if (page.quad.isFull) CropQuad.INSET else page.quad) }
+    var detecting by remember { mutableStateOf(false) }
+    var noPageFound by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     var boxSize by remember { mutableStateOf(IntSize.Zero) }
     var activeHandle by remember { mutableStateOf(-1) }
     var activeEdge by remember { mutableStateOf(-1) }
@@ -138,45 +154,41 @@ internal fun CropScreen(
                     .aspectRatio(aspect)
                     .onSizeChanged { boxSize = it }
                     .pointerInput(page.id, boxSize) {
-                        detectDragGestures(
-                            onDragStart = { start ->
-                                activeHandle = nearestHandle(quad, start, boxSize, handlePx)
-                                activeEdge = if (activeHandle >= 0) {
-                                    -1
-                                } else {
-                                    nearestEdge(quad, start, boxSize, edgeReachPx)
-                                }
-                            },
-                            onDrag = { change, amount ->
+                        // One loop rather than a drag detector: a drag detector
+                        // only reports once the finger has moved, and the
+                        // magnifier has to appear the moment a handle is
+                        // touched — before the finger moves is exactly when
+                        // someone is looking for where the edge is.
+                        awaitEachGesture {
+                            val down = awaitFirstDown(requireUnconsumed = false)
+                            activeHandle = nearestHandle(quad, down.position, boxSize, handlePx)
+                            activeEdge = if (activeHandle >= 0) -1 else nearestEdge(quad, down.position, boxSize, edgeReachPx)
+                            if (activeHandle < 0 && activeEdge < 0) return@awaitEachGesture
+                            down.consume()
+                            while (true) {
+                                val event = awaitPointerEvent()
+                                val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                                if (!change.pressed) break
+                                val amount = change.positionChange()
                                 change.consume()
-                                if (boxSize.width > 0 && boxSize.height > 0) {
-                                    val dx = amount.x / boxSize.width
-                                    val dy = amount.y / boxSize.height
-                                    if (activeHandle >= 0) {
-                                        val current = quad.points[activeHandle]
-                                        quad = quad.withPoint(
-                                            activeHandle,
-                                            QuadPoint(current.x + dx, current.y + dy),
-                                        )
-                                    } else if (activeEdge >= 0) {
-                                        quad = quad.withEdgeMoved(
-                                            edge = activeEdge,
-                                            dx = dx,
-                                            dy = dy,
-                                            aspect = boxSize.width.toFloat() / boxSize.height.toFloat(),
-                                        )
-                                    }
+                                if (amount == Offset.Zero || boxSize.width <= 0 || boxSize.height <= 0) continue
+                                val dx = amount.x / boxSize.width
+                                val dy = amount.y / boxSize.height
+                                if (activeHandle >= 0) {
+                                    val current = quad.points[activeHandle]
+                                    quad = quad.withPoint(activeHandle, QuadPoint(current.x + dx, current.y + dy))
+                                } else if (activeEdge >= 0) {
+                                    quad = quad.withEdgeMoved(
+                                        edge = activeEdge,
+                                        dx = dx,
+                                        dy = dy,
+                                        aspect = boxSize.width.toFloat() / boxSize.height.toFloat(),
+                                    )
                                 }
-                            },
-                            onDragEnd = {
-                                activeHandle = -1
-                                activeEdge = -1
-                            },
-                            onDragCancel = {
-                                activeHandle = -1
-                                activeEdge = -1
-                            },
-                        )
+                            }
+                            activeHandle = -1
+                            activeEdge = -1
+                        }
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -232,6 +244,20 @@ internal fun CropScreen(
                         active = index == activeHandle,
                     )
                 }
+
+                // The magnifier, while a corner is held.
+                val held = activeHandle
+                if (image != null && held >= 0 && boxSize.width > 0) {
+                    CropLoupe(
+                        image = image,
+                        quad = quad,
+                        corner = held,
+                        boxSize = boxSize,
+                        modifier = Modifier.align(
+                            if (LoupeMath.onRight(quad.points[held].x)) Alignment.TopEnd else Alignment.TopStart,
+                        ),
+                    )
+                }
             }
         }
 
@@ -243,7 +269,13 @@ internal fun CropScreen(
                 .padding(bottom = IndustryTheme.space.s6),
         ) {
             Text(
-                text = stringResource(R.string.crop_hint),
+                text = stringResource(
+                    when {
+                        noPageFound -> R.string.crop_no_page
+                        page.quad.isFull -> R.string.crop_hint_manual
+                        else -> R.string.crop_hint
+                    },
+                ),
                 style = IndustryTheme.type.caption,
                 color = DarkField.muted,
             )
@@ -259,8 +291,17 @@ internal fun CropScreen(
                 }
                 Box(Modifier.weight(1f)) {
                     SecondaryButton(
-                        text = stringResource(R.string.crop_auto),
-                        onClick = { quad = CropQuad.INSET },
+                        text = stringResource(if (detecting) R.string.crop_detecting else R.string.crop_auto),
+                        enabled = !detecting,
+                        onClick = {
+                            detecting = true
+                            scope.launch {
+                                val found = detectEdges(page)
+                                detecting = false
+                                noPageFound = found == null
+                                quad = found ?: CropQuad.INSET
+                            }
+                        },
                         borderColor = DarkField.line,
                         contentColor = DarkField.interactive,
                     )
@@ -278,6 +319,11 @@ internal fun CropScreen(
     }
 }
 
+/**
+ * A corner handle: a ring with a dot at the exact corner. Round, so its centre
+ * — the point that becomes the page corner — is obvious from every side; a
+ * square's centre is easy to misjudge at an angle.
+ */
 @Composable
 private fun androidx.compose.foundation.layout.BoxScope.CropHandle(
     point: QuadPoint,
@@ -297,21 +343,84 @@ private fun androidx.compose.foundation.layout.BoxScope.CropHandle(
             // the image has a negative position by design.
             .offset(x = x, y = y)
             .size(size)
-            .background(DarkField.interactive.copy(alpha = 0.18f))
             .drawBehind {
-                drawRect(
+                val radius = this.size.minDimension / 2f
+                drawCircle(color = DarkField.interactive.copy(alpha = if (active) 0.32f else 0.18f), radius = radius)
+                drawCircle(
                     color = DarkField.interactive,
-                    style = Stroke(width = 1.5.dp.toPx()),
+                    radius = radius - 1.dp.toPx(),
+                    style = Stroke(width = if (active) 2.5.dp.toPx() else 1.5.dp.toPx()),
                 )
+                drawCircle(color = DarkField.interactive, radius = if (active) 4.dp.toPx() else 3.dp.toPx())
             },
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            modifier = Modifier
-                .size(if (active) 10.dp else 8.dp)
-                .background(DarkField.interactive),
-        )
-    }
+    )
+}
+
+/**
+ * The photo around the held corner, magnified, in a round window placed away
+ * from the finger. The corner is always at the crosshair; the crop lines are
+ * drawn through it too, so the edge can be laid along the document's edge
+ * rather than just its corner dropped on a point.
+ */
+@Composable
+private fun CropLoupe(
+    image: Bitmap,
+    quad: CropQuad,
+    corner: Int,
+    boxSize: IntSize,
+    modifier: Modifier = Modifier,
+) {
+    val picture = remember(image) { image.asImageBitmap() }
+    Box(
+        modifier = modifier
+            .padding(LOUPE_MARGIN)
+            .size(LOUPE_SIZE)
+            .drawBehind {
+                val radius = size.minDimension / 2f
+                val centre = Offset(size.width / 2f, size.height / 2f)
+                val circle = Path().apply { addOval(androidx.compose.ui.geometry.Rect(centre, radius)) }
+                val point = quad.points[corner]
+                val pxPerScreen = image.width.toFloat() / boxSize.width
+                val halfSpan = LoupeMath.halfSpan(radius, LOUPE_ZOOM, pxPerScreen)
+                val window = LoupeMath.window(point.x * image.width, point.y * image.height, halfSpan, image.width, image.height)
+                clipPath(circle) {
+                    drawRect(DarkField.fieldDeep)
+                    if (!window.isEmpty) {
+                        drawImage(
+                            image = picture,
+                            srcOffset = androidx.compose.ui.unit.IntOffset(window.srcLeft, window.srcTop),
+                            srcSize = IntSize(window.srcWidth, window.srcHeight),
+                            dstOffset = androidx.compose.ui.unit.IntOffset((window.dstLeft * size.width).toInt(), (window.dstTop * size.height).toInt()),
+                            dstSize = IntSize(
+                                ((window.dstRight - window.dstLeft) * size.width).toInt(),
+                                ((window.dstBottom - window.dstTop) * size.height).toInt(),
+                            ),
+                        )
+                    }
+                    // The crop lines, at the same magnification about the corner.
+                    val zoom = LOUPE_ZOOM
+                    val at = Offset(point.x * boxSize.width, point.y * boxSize.height)
+                    fun map(p: QuadPoint) = centre + (Offset(p.x * boxSize.width, p.y * boxSize.height) - at) * zoom
+                    val pts = quad.points.map(::map)
+                    pts.forEachIndexed { i, start ->
+                        drawLine(DarkField.interactive, start, pts[(i + 1) % pts.size], strokeWidth = 1.5.dp.toPx())
+                    }
+                    // Crosshair: the exact point that becomes the corner. Dark
+                    // under light, so it shows on white paper and on a dark desk
+                    // alike — a document corner is usually both at once.
+                    val arm = 12.dp.toPx()
+                    val gap = 3.dp.toPx()
+                    for ((ink, width) in listOf(DarkField.fieldDeep to 3.5.dp.toPx(), DarkField.onField to 1.5.dp.toPx())) {
+                        drawLine(ink, centre - Offset(arm, 0f), centre - Offset(gap, 0f), width)
+                        drawLine(ink, centre + Offset(gap, 0f), centre + Offset(arm, 0f), width)
+                        drawLine(ink, centre - Offset(0f, arm), centre - Offset(0f, gap), width)
+                        drawLine(ink, centre + Offset(0f, gap), centre + Offset(0f, arm), width)
+                    }
+                }
+                drawCircle(DarkField.fieldDeep, radius - 1.dp.toPx(), centre, style = Stroke(3.5.dp.toPx()))
+                drawCircle(DarkField.onField, radius - 1.dp.toPx(), centre, style = Stroke(1.5.dp.toPx()))
+            },
+    )
 }
 
 /** Picks the handle under the finger, if the finger landed near one. */
