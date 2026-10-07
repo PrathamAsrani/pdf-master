@@ -117,6 +117,26 @@ object PmIcons {
         }
     }
 
+    /** A step back: the hooked arrow every editor uses for Undo. */
+    val Undo: ImageVector by lazy {
+        icon("Undo") {
+            stroke { moveTo(9f, 14f); lineTo(4f, 9f); lineTo(9f, 4f) }
+            stroke {
+                moveTo(4f, 9f); lineTo(15f, 9f)
+                arcToRelative(5f, 5f, 0f, false, true, 0f, 10f)
+                lineTo(11f, 19f)
+            }
+        }
+    }
+
+    /** Two overlapping sheets: duplicate. */
+    val Copy: ImageVector by lazy {
+        icon("Copy") {
+            stroke { moveTo(9f, 9f); lineTo(20f, 9f); lineTo(20f, 20f); lineTo(9f, 20f); close() }
+            stroke { moveTo(5f, 15f); lineTo(4f, 15f); lineTo(4f, 4f); lineTo(15f, 4f); lineTo(15f, 5f) }
+        }
+    }
+
     val Crop: ImageVector by lazy {
         icon("Crop") {
             stroke { moveTo(6f, 2f); lineTo(6f, 18f); lineTo(22f, 18f) }

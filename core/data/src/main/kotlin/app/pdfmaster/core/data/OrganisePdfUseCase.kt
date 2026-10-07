@@ -10,7 +10,11 @@ import app.pdfmaster.core.pdf.PdfBuilder
 import java.io.File
 import android.graphics.Bitmap
 import app.pdfmaster.core.pdf.PdfPageRenderer
+import app.pdfmaster.core.pdf.BlankPage
+import app.pdfmaster.core.pdf.PageSizePt
 import app.pdfmaster.core.pdf.PdfOrganiser
+import app.pdfmaster.core.pdf.PdfUnlockResult
+import app.pdfmaster.core.pdf.PdfUnlocker
 import app.pdfmaster.core.pdf.SourcePage
 import app.pdfmaster.core.pdf.SplitPlans
 import kotlinx.coroutines.Dispatchers
@@ -22,15 +26,38 @@ data class MergeSource(
     val uri: String,
     val name: String,
     val pageCount: Int,
+    /** Each page's size as shown, so an inserted blank page can match it. */
+    val pageSizes: List<PageSizePt> = emptyList(),
 )
 
-/** A page in the merge, pointing back at the document it came from. */
+/**
+ * A page in the result, pointing back at the document it came from — or, when
+ * [blank] is set, a sheet of plain paper of that size that came from nowhere.
+ */
 data class MergePage(
     val source: Int,
     val pageIndex: Int,
     /** Stable across reordering, so a list can key on it. */
     val id: String = UUID.randomUUID().toString(),
-)
+    /** Clockwise quarter turns added on top of the page's own rotation. */
+    val quarterTurns: Int = 0,
+    val blank: PageSizePt? = null,
+) {
+    val isBlank: Boolean get() = blank != null
+
+    companion object {
+        fun blank(size: PageSizePt) = MergePage(source = -1, pageIndex = -1, blank = size)
+    }
+}
+
+/** What opening a library document for Organize came to. */
+sealed interface OrganiseOpen {
+    data class Opened(val source: MergeSource) : OrganiseOpen
+
+    /** It needs a password to open; it must be unlocked first. */
+    data object Locked : OrganiseOpen
+    data object Failed : OrganiseOpen
+}
 
 /** How the user wants a document cut up. */
 sealed interface SplitPlan {
@@ -66,6 +93,7 @@ class OrganisePdfUseCase(
     private val builder: PdfBuilder = PdfBuilder(),
 ) {
     private val organiser = PdfOrganiser()
+    private val unlocker = PdfUnlocker()
 
     /**
      * Reads what the picker handed back, far enough to say how many pages each
@@ -75,11 +103,44 @@ class OrganisePdfUseCase(
      */
     suspend fun inspect(uris: List<Uri>): List<MergeSource> = withContext(Dispatchers.IO) {
         uris.mapNotNull { uri ->
-            val bytes = read(uri) ?: return@mapNotNull null
+            val bytes = readOpen(uri) ?: return@mapNotNull null
             val pages = organiser.pageCount(bytes)
             if (pages == 0) return@mapNotNull null
-            MergeSource(uri = uri.toString(), name = displayName(uri), pageCount = pages)
+            MergeSource(
+                uri = uri.toString(),
+                name = displayName(uri),
+                pageCount = pages,
+                pageSizes = organiser.pageSizes(bytes),
+            )
         }
+    }
+
+    /**
+     * A document already in the library, as the one source Organize starts
+     * from. A file that needs a password is reported rather than read: its
+     * pages copied out still encrypted would be gibberish.
+     */
+    suspend fun openForOrganising(document: PdfFile): OrganiseOpen = withContext(Dispatchers.IO) {
+        val uri = document.path?.let { Uri.fromFile(File(it)) }
+            ?: document.externalUri?.let(Uri::parse)
+            ?: return@withContext OrganiseOpen.Failed
+        val bytes = read(uri) ?: return@withContext OrganiseOpen.Failed
+        val open = when (val result = unlocker.unlock(bytes, "")) {
+            PdfUnlockResult.NotProtected -> bytes
+            is PdfUnlockResult.Unlocked -> result.bytes
+            PdfUnlockResult.WrongPassword -> return@withContext OrganiseOpen.Locked
+            PdfUnlockResult.Unsupported -> return@withContext OrganiseOpen.Failed
+        }
+        val pages = organiser.pageCount(open)
+        if (pages == 0) return@withContext OrganiseOpen.Failed
+        OrganiseOpen.Opened(
+            MergeSource(
+                uri = uri.toString(),
+                name = document.name,
+                pageCount = pages,
+                pageSizes = organiser.pageSizes(open),
+            ),
+        )
     }
 
     /**
@@ -107,12 +168,28 @@ class OrganisePdfUseCase(
     ): Result<PdfFile> = withContext(Dispatchers.IO) {
         runCatching {
             require(pages.isNotEmpty()) { "Choose at least one page to keep." }
-            val bytes = sources.map { source ->
-                read(Uri.parse(source.uri)) ?: error("${source.name} could not be read.")
+            // Only the documents a page still comes from are read: one whose
+            // every page was deleted costs nothing.
+            val used = pages.filterNot { it.isBlank }.map { it.source }.distinct().sorted()
+            val slot = used.withIndex().associate { (i, source) -> source to i }
+            val bytes = used.map { index ->
+                val source = sources.getOrNull(index) ?: error("A document went missing.")
+                readOpen(Uri.parse(source.uri)) ?: error("${source.name} could not be read.")
             }
             val merged = organiser.merge(
                 sources = bytes,
-                pages = pages.map { SourcePage(source = it.source, pageIndex = it.pageIndex) },
+                pages = pages.map { page ->
+                    val blank = page.blank
+                    if (blank != null) {
+                        BlankPage(blank.widthPt, blank.heightPt).turned(page.quarterTurns)
+                    } else {
+                        SourcePage(
+                            source = slot.getValue(page.source),
+                            pageIndex = page.pageIndex,
+                            quarterTurns = page.quarterTurns,
+                        )
+                    }
+                },
             )
             save(merged, name, pages.size)
         }
@@ -216,6 +293,20 @@ class OrganisePdfUseCase(
         )
         documents.add(saved)
         return saved
+    }
+
+    /**
+     * The file's bytes ready for copying pages out of. A file locked only
+     * against printing or changes opens with an empty password and is
+     * decrypted here; one that needs a password to open answers null.
+     */
+    private fun readOpen(uri: Uri): ByteArray? {
+        val bytes = read(uri) ?: return null
+        return when (val result = unlocker.unlock(bytes, "")) {
+            PdfUnlockResult.NotProtected -> bytes
+            is PdfUnlockResult.Unlocked -> result.bytes
+            else -> null
+        }
     }
 
     private fun read(uri: Uri): ByteArray? = runCatching {

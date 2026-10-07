@@ -67,6 +67,7 @@ fun NavGraphBuilder.homeGraph(
     onOpenSheet: (String) -> Unit,
     onProtect: (String) -> Unit,
     onZip: () -> Unit,
+    onOrganise: (String) -> Unit,
 ) {
     composable<FirstRunRoute> {
         val viewModel = homeViewModel(container)
@@ -192,6 +193,7 @@ fun NavGraphBuilder.homeGraph(
                     saveAsLauncher.launch(document.name)
                 },
                 onSplit = { actionsFor = null; onSplit(document.id) },
+                onOrganise = { actionsFor = null; onOrganise(document.id) },
                 onDelete = { actionsFor = null; deleteFor = document },
                 onDismiss = { actionsFor = null },
             )
@@ -293,6 +295,19 @@ fun NavGraphBuilder.homeGraph(
             }
         }
 
+        // Organizing needs a document as well: picked, registered, then arranged.
+        val organiseLauncher = rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenDocument()
+        ) { uri ->
+            if (uri != null) {
+                scope.launch {
+                    container.documents.importExternal(uri)
+                        ?.let { onOrganise(it.id) }
+                        ?: run { openError = "That PDF could not be opened." }
+                }
+            }
+        }
+
         ToolsScreen(
             onCreatePdf = onStartScan,
             onOpenExternal = { openFileLauncher.launch(OPENABLE_TYPES) },
@@ -303,6 +318,7 @@ fun NavGraphBuilder.homeGraph(
             onPdfToImages = onPdfToImages,
             onProtect = { protectLauncher.launch(arrayOf(DocumentFormat.PDF.mimeType)) },
             onZip = onZip,
+            onOrganise = { organiseLauncher.launch(arrayOf(DocumentFormat.PDF.mimeType)) },
         )
 
         openError?.let { message ->

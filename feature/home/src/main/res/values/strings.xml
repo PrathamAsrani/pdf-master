@@ -101,6 +101,9 @@
     <string name="settings_page_size_help">The page size new PDFs are made at.</string>
     <string name="settings_quality_help">Higher quality makes a sharper PDF and a larger file.</string>
     <string name="actions_split">Split into separate PDFs</string>
+    <string name="actions_organise">Organize pages</string>
+    <string name="tools_organise">Organize PDF</string>
+    <string name="tools_organise_body">Sort pages however you like — move, turn, delete or copy them, and add pages from another PDF, pictures or a blank sheet.</string>
     <string name="tools_merge">Merge PDFs</string>
     <string name="tools_merge_body">Combine documents into one, in the order you choose.</string>
     <string name="tools_split">Split PDF</string>

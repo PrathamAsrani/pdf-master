@@ -49,6 +49,7 @@ internal fun FileActionsSheet(
     onShare: () -> Unit,
     onSaveAs: () -> Unit,
     onSplit: () -> Unit,
+    onOrganise: () -> Unit,
     onDelete: () -> Unit,
     onDismiss: () -> Unit,
 ) {
@@ -94,6 +95,7 @@ internal fun FileActionsSheet(
             // Splitting belongs to a document that already exists, so it is
             // offered here rather than on the Tools tab, where there would be
             // nothing yet to split.
+            ActionRow(stringResource(R.string.actions_organise), PmIcons.Files, onOrganise)
             ActionRow(stringResource(R.string.actions_split), PmIcons.Grid, onSplit)
             ActionRow(stringResource(R.string.actions_delete), PmIcons.Trash, onDelete)
         }

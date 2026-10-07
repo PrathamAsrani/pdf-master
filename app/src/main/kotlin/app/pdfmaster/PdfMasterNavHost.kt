@@ -46,6 +46,7 @@ import app.pdfmaster.feature.sheet.sheetGraph
 import app.pdfmaster.feature.organise.MergeRoute
 import app.pdfmaster.feature.organise.SplitRoute
 import app.pdfmaster.feature.organise.ProtectRoute
+import app.pdfmaster.feature.organise.OrganiseRoute
 import app.pdfmaster.feature.organise.organiseGraph
 import app.pdfmaster.feature.reader.ReaderRoute
 import app.pdfmaster.feature.reader.readerGraph
@@ -157,6 +158,7 @@ fun PdfMasterNavHost(
             onOpenSheet = { source -> navController.navigate(SheetRoute(source)) },
             onProtect = { id -> navController.navigate(ProtectRoute(id)) },
             onZip = { navController.navigate(ArchiveRoute) },
+            onOrganise = { id -> navController.navigate(OrganiseRoute(id)) },
         )
 
         archiveGraph(container = container, navController = navController)
@@ -193,6 +195,7 @@ fun PdfMasterNavHost(
             navController = navController,
             onEditDocument = { id -> navController.navigate(EditRoute(id)) },
             onProtectDocument = { id -> navController.navigate(ProtectRoute(id)) },
+            onOrganiseDocument = { id -> navController.navigate(OrganiseRoute(id)) },
         )
 
         editGraph(

@@ -1,0 +1,57 @@
+SEARCH-OPTIMISED LISTING (proposed 2026-10-07) — replaces listing.txt once pasted into Play Console.
+Play ranks on: app name (strongest), short description, full description; then installs, ratings,
+retention and crash rate. Keywords are written into real sentences — repeated keyword lists break
+Play's metadata policy and get the listing rejected.
+
+APP NAME (29/30):
+IntelliPDF: PDF Editor & Scan
+
+SHORT DESCRIPTION (78/80):
+PDF editor & reader: sign, scan, convert Word, Excel, PPT & CSV — all offline.
+
+FULL DESCRIPTION:
+IntelliPDF is a PDF editor, PDF reader and document scanner in one app. Edit PDF files, sign PDF documents, scan paper to PDF, convert PDF to Word, Excel and PowerPoint, and open Word, Excel and CSV files — all on your phone. No ads, no account, and your documents are never uploaded.
+
+✏️ PDF EDITOR — EDIT & SIGN PDF
+• Edit PDF text: change words already in the document — fix a typo, update a date, fill a form
+• Sign PDF documents: add your signature as a picture, then place and resize it anywhere
+• Add text, images, shapes and freehand marks to any PDF
+• Erase content properly — it is removed from the PDF file, not just covered up
+• Try every edit free and see the finished PDF first. You pay only when you save an edited document (₹9 in India, local price elsewhere). Saving the same document again is free.
+
+📖 PDF READER & DOCUMENT VIEWER
+• Fast, smooth PDF reader that remembers your page
+• Open password-protected PDF files
+• Word document reader — DOCX and DOC with their formatting
+• Excel and CSV viewer — XLSX, Google Sheets downloads, CSV and TSV with colours, merged cells, frozen rows and dates
+• Open PDFs straight from your file manager or any app with "Open with"
+
+🔄 PDF CONVERTER
+• PDF to Word (DOCX), PDF to Excel (XLSX), PDF to PowerPoint (PPTX)
+• Word to PDF, Excel to PDF, PowerPoint (PPTX) to PDF
+• JPG to PDF and image to PDF with page size, orientation and margins
+• PDF to JPG — every page as an image, or the photos inside at full quality
+• Every conversion happens on your phone, never on a server
+
+📷 PDF SCANNER — CAMERA TO PDF
+• Scan documents, notes, receipts and ID cards to PDF
+• Page edges are detected automatically, so scans come out straight and cropped
+• Zoom, tap to focus and a corner magnifier for sharp, exact scans
+• Reorder, rotate and remove pages, then save one clean PDF
+
+🧰 PDF TOOLS
+• Merge PDF — combine several PDFs into one
+• Split PDF — by range, page by page, or the pages you pick
+• Protect PDF with a password (AES-256 encryption)
+• Remove a PDF password you know
+• Create ZIP files from any files and folders
+• Save anywhere and share to any app
+
+🔒 PRIVATE, OFFLINE, NO ADS
+• No ads, no sign-in, no tracking
+• Works offline — every PDF is read, edited and converted on your device
+• The app only sees the files and photos you choose
+
+The only time IntelliPDF uses the internet is to process a purchase through Google Play — no document, page or file name is ever sent.
+
+Reading, scanning, converting, merging, splitting, protecting and zipping are free, with no watermark and no limits. IntelliPDF: the PDF editor, PDF reader, PDF scanner and PDF converter that keeps your files yours.

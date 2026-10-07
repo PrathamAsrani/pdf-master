@@ -9,7 +9,37 @@ package app.pdfmaster.core.pdf
  * documents and dropping pages are all the same operation to this class and
  * need no separate code.
  */
-data class SourcePage(val source: Int, val pageIndex: Int)
+data class SourcePage(
+    val source: Int,
+    val pageIndex: Int,
+    /** Clockwise quarter turns added to the page's own rotation. */
+    val quarterTurns: Int = 0,
+) : OutputPage
+
+/**
+ * One page of the document being written: copied from a source, or blank.
+ * Organising a PDF is a list of these.
+ */
+sealed interface OutputPage
+
+/** A page of plain paper, [widthPt] × [heightPt] as it will be seen. */
+data class BlankPage(val widthPt: Float, val heightPt: Float) : OutputPage {
+    init {
+        require(widthPt > 0f && heightPt > 0f) { "A page needs a size." }
+    }
+
+    /** The same sheet turned a quarter: its width and height trade places. */
+    fun turned(quarterTurns: Int): BlankPage =
+        if (Math.floorMod(quarterTurns, 2) == 1) BlankPage(heightPt, widthPt) else this
+}
+
+/** A page's size as a reader shows it, in points, after its own `/Rotate`. */
+data class PageSizePt(val widthPt: Float, val heightPt: Float) {
+    companion object {
+        /** What a page with no size at all is, by the PDF specification. */
+        val LETTER = PageSizePt(612f, 792f)
+    }
+}
 
 /** What a split produced: a file's worth of bytes and the pages that went in. */
 class SplitPart(val bytes: ByteArray, val pageNumbers: List<Int>)
@@ -33,8 +63,8 @@ class PdfOrganiser {
      * [pages] is the order of the result, so there is nothing else to say about
      * reordering.
      */
-    fun merge(sources: List<ByteArray>, pages: List<SourcePage>): ByteArray {
-        require(sources.isNotEmpty()) { "Nothing to merge." }
+    fun merge(sources: List<ByteArray>, pages: List<OutputPage>): ByteArray {
+        require(sources.isNotEmpty() || pages.all { it is BlankPage }) { "Nothing to merge." }
         require(sources.size <= MAX_DOCUMENTS) {
             "At most $MAX_DOCUMENTS documents can be merged at once."
         }
@@ -46,11 +76,16 @@ class PdfOrganiser {
 
         val assembler = PdfPageAssembler()
         for (page in pages) {
-            val list = pageLists.getOrNull(page.source)
-                ?: error("No document ${page.source} was given.")
-            val source = list.getOrNull(page.pageIndex)
-                ?: error("Document ${page.source} has no page ${page.pageIndex + 1}.")
-            assembler.add(graphs[page.source], source, memos[page.source])
+            when (page) {
+                is BlankPage -> assembler.addBlank(page.widthPt, page.heightPt)
+                is SourcePage -> {
+                    val list = pageLists.getOrNull(page.source)
+                        ?: error("No document ${page.source} was given.")
+                    val source = list.getOrNull(page.pageIndex)
+                        ?: error("Document ${page.source} has no page ${page.pageIndex + 1}.")
+                    assembler.add(graphs[page.source], source, memos[page.source], page.quarterTurns)
+                }
+            }
         }
         return assembler.finish()
     }
@@ -81,6 +116,27 @@ class PdfOrganiser {
                 pageNumbers = indices.map { it + 1 },
             )
         }
+    }
+
+    /**
+     * Every page's size as a reader shows it — the crop box if there is one,
+     * else the media box, turned by the page's `/Rotate`. Used to give an
+     * inserted blank page the size of the pages around it.
+     */
+    fun pageSizes(source: ByteArray): List<PageSizePt> = runCatching {
+        val graph = PdfObjectGraph.parse(source)
+        graph.pages().map { page -> sizeOf(graph, page) }
+    }.getOrDefault(emptyList())
+
+    private fun sizeOf(graph: PdfObjectGraph, page: PdfDictionary): PageSizePt {
+        val box = (graph.resolve(page["CropBox"]) ?: graph.resolve(page["MediaBox"])) as? PdfArrayObject
+        val numbers = box?.items?.mapNotNull { graph.number(it)?.toFloat() }
+        if (numbers == null || numbers.size != 4) return PageSizePt.LETTER
+        val width = kotlin.math.abs(numbers[2] - numbers[0])
+        val height = kotlin.math.abs(numbers[3] - numbers[1])
+        if (width <= 0f || height <= 0f) return PageSizePt.LETTER
+        val rotate = PdfPageAssembler.normalisedRotation(graph.number(page["Rotate"])?.toInt() ?: 0)
+        return if (rotate == 90 || rotate == 270) PageSizePt(height, width) else PageSizePt(width, height)
     }
 
     /** How many pages a document has, without opening a renderer. */

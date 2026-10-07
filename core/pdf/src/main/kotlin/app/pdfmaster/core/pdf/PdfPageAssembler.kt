@@ -43,8 +43,12 @@ internal class PdfPageAssembler {
      * Copies one page of [graph] into the document being built. Pass the same
      * [memo] for every page of one source file so its shared objects are
      * copied once.
+     *
+     * [quarterTurns] turns the page clockwise by adding to its `/Rotate`, the
+     * way every viewer turns a page: nothing on it is redrawn, so a turned page
+     * keeps its text and its image exactly as they were.
      */
-    fun add(graph: PdfObjectGraph, page: PdfDictionary, memo: MutableMap<Int, Int>) {
+    fun add(graph: PdfObjectGraph, page: PdfDictionary, memo: MutableMap<Int, Int>, quarterTurns: Int = 0) {
         val number = writer.allocate()
         val entries = LinkedHashMap<String, PdfObject>()
 
@@ -57,10 +61,28 @@ internal class PdfPageAssembler {
             if (key in entries) continue
             inherited(graph, page, key)?.let { entries[key] = copy(graph, it, memo) }
         }
+        if (quarterTurns % 4 != 0) {
+            val current = graph.number(entries["Rotate"])?.toInt() ?: 0
+            entries["Rotate"] = PdfNumber(normalisedRotation(current + 90 * quarterTurns).toDouble())
+        }
         entries["Parent"] = PdfReference(pagesNumber)
         entries["Type"] = PdfNameObject("Page")
 
         writer.writeObject(number, serialize(PdfDictionary(entries)))
+        pages.add(number)
+    }
+
+    /**
+     * An empty page of the given size: no content stream, no resources. Every
+     * reader draws it as plain paper, and it costs a few dozen bytes.
+     */
+    fun addBlank(widthPt: Float, heightPt: Float) {
+        val number = writer.allocate()
+        writer.writeObject(
+            number,
+            "<< /Type /Page /Parent $pagesNumber 0 R /MediaBox [0 0 ${pdfNumber(widthPt)} ${pdfNumber(heightPt)}] " +
+                "/Resources << >> >>",
+        )
         pages.add(number)
     }
 
@@ -132,11 +154,14 @@ internal class PdfPageAssembler {
         return null
     }
 
-    private companion object {
+    internal companion object {
+        /** `/Rotate` must be a multiple of 90; written back in 0, 90, 180, 270. */
+        fun normalisedRotation(degrees: Int): Int = ((degrees / 90 * 90) % 360 + 360) % 360
+
         /** Page attributes a PDF may keep on an ancestor instead of the page. */
-        val INHERITABLE = listOf("Resources", "MediaBox", "CropBox", "Rotate")
+        private val INHERITABLE = listOf("Resources", "MediaBox", "CropBox", "Rotate")
 
         /** A malformed file can point a node at its own ancestor. */
-        const val MAX_TREE_DEPTH = 64
+        private const val MAX_TREE_DEPTH = 64
     }
 }

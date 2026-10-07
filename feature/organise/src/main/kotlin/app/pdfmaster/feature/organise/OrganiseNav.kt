@@ -39,6 +39,9 @@ data class SplitRoute(val documentId: String)
 @Serializable
 data class ProtectRoute(val documentId: String)
 
+@Serializable
+data class OrganiseRoute(val documentId: String)
+
 /**
  * Merging and splitting.
  *
@@ -115,6 +118,92 @@ fun NavGraphBuilder.organiseGraph(
             onRename = viewModel::rename,
             onOpen = { onOpenDocument(it.id) },
             onDone = { navController.popBackStack() },
+        )
+    }
+
+    composable<OrganiseRoute> { entry ->
+        val route = entry.toRoute<OrganiseRoute>()
+        val viewModel: OrganiseViewModel = viewModel(
+            factory = viewModelFactory { initializer { OrganiseViewModel(container, settings, route.documentId) } },
+        )
+        val state by viewModel.uiState.collectAsStateWithLifecycle()
+        val context = LocalContext.current
+
+        val pickPdfs = rememberLauncherForActivityResult(
+            ActivityResultContracts.OpenMultipleDocuments()
+        ) { uris -> viewModel.addDocuments(uris) }
+        val pickImages = rememberLauncherForActivityResult(
+            ActivityResultContracts.PickMultipleVisualMedia(PdfOrganiser.MAX_DOCUMENTS)
+        ) { uris -> viewModel.addImages(uris) }
+
+        var naming by remember { mutableStateOf(false) }
+        val messageText = state.message?.let {
+            stringResource(
+                when (it) {
+                    OrganiseMessage.NOT_READ -> R.string.organise_not_read
+                    OrganiseMessage.PICTURES_FAILED -> R.string.organise_pictures_failed
+                    OrganiseMessage.LAST_PAGE -> R.string.organise_last_page
+                    OrganiseMessage.SAVE_FAILED -> R.string.organise_save_failed
+                }
+            )
+        }
+        LaunchedEffect(messageText) {
+            val message = messageText ?: return@LaunchedEffect
+            Toast.makeText(context, message, Toast.LENGTH_LONG).show()
+            viewModel.dismissMessage()
+        }
+
+        OrganiseScreen(
+            state = state,
+            onBack = { navController.popBackStack() },
+            onToggle = viewModel::toggle,
+            onSelectAll = viewModel::selectAll,
+            onMove = viewModel::move,
+            onRotate = viewModel::rotate,
+            onDelete = viewModel::delete,
+            onDuplicate = viewModel::duplicate,
+            onUndo = viewModel::undo,
+            onAddPdf = { pickPdfs.launch(arrayOf(DocumentFormat.PDF.mimeType)) },
+            onAddPictures = {
+                pickImages.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
+            },
+            onAddBlank = viewModel::insertBlank,
+            onReverse = viewModel::reverse,
+            onDuplex = viewModel::duplex,
+            onReset = viewModel::reset,
+            onSave = { naming = true },
+            preview = viewModel::preview,
+        )
+
+        if (naming) {
+            NameDialog(
+                title = stringResource(R.string.organise_name_title),
+                initial = stringResource(
+                    R.string.organise_name_suffix,
+                    state.document?.name?.removeSuffix(".pdf").orEmpty(),
+                ),
+                confirmLabel = stringResource(R.string.merge_name_confirm),
+                onConfirm = { name ->
+                    naming = false
+                    viewModel.save(name)
+                },
+                onDismiss = { naming = false },
+            )
+        }
+
+        SavedResults(
+            container = container,
+            documents = state.saved,
+            onRename = viewModel::rename,
+            onOpen = { document ->
+                viewModel.clearSaved()
+                navController.popBackStack()
+                onOpenDocument(document.id)
+            },
+            onDone = {
+                viewModel.clearSaved()
+                navController.popBackStack()
+            },
         )
     }
 

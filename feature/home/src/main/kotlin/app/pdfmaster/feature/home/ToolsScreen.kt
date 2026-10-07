@@ -47,6 +47,7 @@ internal fun ToolsScreen(
     onPdfToImages: () -> Unit,
     onProtect: () -> Unit,
     onZip: () -> Unit,
+    onOrganise: () -> Unit,
 ) {
     val colors = IndustryTheme.colors
     val space = IndustryTheme.space
@@ -86,6 +87,13 @@ internal fun ToolsScreen(
                 title = stringResource(R.string.tools_merge),
                 body = stringResource(R.string.tools_merge_body),
                 onClick = onMerge,
+            )
+            Spacer(Modifier.height(space.s4))
+            ToolCard(
+                icon = PmIcons.Files,
+                title = stringResource(R.string.tools_organise),
+                body = stringResource(R.string.tools_organise_body),
+                onClick = onOrganise,
             )
             Spacer(Modifier.height(space.s4))
             ToolCard(

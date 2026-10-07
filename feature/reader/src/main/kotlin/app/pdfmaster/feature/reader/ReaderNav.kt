@@ -31,6 +31,7 @@ fun NavGraphBuilder.readerGraph(
     navController: NavController,
     onEditDocument: (String) -> Unit,
     onProtectDocument: (String) -> Unit,
+    onOrganiseDocument: (String) -> Unit,
 ) {
     composable<ReaderRoute> { entry ->
         val route = entry.toRoute<ReaderRoute>()
@@ -64,6 +65,7 @@ fun NavGraphBuilder.readerGraph(
                 when (action) {
                     ReaderMenuAction.EDIT -> state.document?.let { onEditDocument(it.id) }
                     ReaderMenuAction.PROTECT -> state.document?.let { onProtectDocument(it.id) }
+                    ReaderMenuAction.ORGANISE -> state.document?.let { onOrganiseDocument(it.id) }
                     ReaderMenuAction.SHARE -> scope.launch {
                         viewModel.shareUri()?.let { uri ->
                             val intent = Intent(Intent.ACTION_SEND).apply {
