@@ -13,8 +13,8 @@ android {
         applicationId = "app.pdfmaster"
         minSdk = 26
         targetSdk = 36
-        versionCode = 27
-        versionName = "1.15.0"
+        versionCode = 28
+        versionName = "1.15.1"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -81,6 +81,8 @@ dependencies {
     implementation(project(":feature:images"))
     implementation(project(":feature:sheet"))
     implementation(project(":feature:archive"))
+    // Ask sends text to Sarvam AI; kept out of release until Data safety and the privacy policy cover it.
+    debugImplementation(project(":feature:ask"))
 
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.activity.compose)

@@ -32,6 +32,7 @@ fun NavGraphBuilder.readerGraph(
     onEditDocument: (String) -> Unit,
     onProtectDocument: (String) -> Unit,
     onOrganiseDocument: (String) -> Unit,
+    onAskDocument: ((String) -> Unit)?,
 ) {
     composable<ReaderRoute> { entry ->
         val route = entry.toRoute<ReaderRoute>()
@@ -61,8 +62,10 @@ fun NavGraphBuilder.readerGraph(
             onPageSettled = viewModel::onPageSettled,
             onBack = { navController.popBackStack() },
             onSubmitPassword = viewModel::submitPassword,
+            canAsk = onAskDocument != null,
             onMenuAction = { action ->
                 when (action) {
+                    ReaderMenuAction.ASK -> state.document?.let { onAskDocument?.invoke(it.id) }
                     ReaderMenuAction.EDIT -> state.document?.let { onEditDocument(it.id) }
                     ReaderMenuAction.PROTECT -> state.document?.let { onProtectDocument(it.id) }
                     ReaderMenuAction.ORGANISE -> state.document?.let { onOrganiseDocument(it.id) }

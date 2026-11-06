@@ -196,7 +196,10 @@ fun PdfMasterNavHost(
             onEditDocument = { id -> navController.navigate(EditRoute(id)) },
             onProtectDocument = { id -> navController.navigate(ProtectRoute(id)) },
             onOrganiseDocument = { id -> navController.navigate(OrganiseRoute(id)) },
+            onAskDocument = askEntry(navController),
         )
+
+        optionalAskGraph(container, navController)
 
         editGraph(
             container = container,

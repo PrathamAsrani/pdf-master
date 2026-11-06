@@ -9,6 +9,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -141,6 +142,7 @@ internal fun CropScreen(
             modifier = Modifier
                 .weight(1f)
                 .fillMaxWidth()
+                .clipToBounds()
                 .padding(horizontal = IndustryTheme.space.s6, vertical = IndustryTheme.space.s4),
             contentAlignment = Alignment.Center,
         ) {
@@ -150,7 +152,6 @@ internal fun CropScreen(
             val aspect = bitmap?.let { it.width.toFloat() / it.height.toFloat() } ?: 0.707f
             Box(
                 modifier = Modifier
-                    .fillMaxSize()
                     .aspectRatio(aspect)
                     .onSizeChanged { boxSize = it }
                     .pointerInput(page.id, boxSize) {

@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ask_title">Ask this document</string>
+    <string name="ask_back">Back</string>
+    <string name="ask_privacy">Your question and the relevant text of this document are sent to Sarvam AI to answer it. Nothing else leaves your phone, and the file itself is never sent.</string>
+    <string name="ask_intro_title">Ask in your own words</string>
+    <string name="ask_intro_body">Speak or type a question in English, Hindi or another Indian language. Answers come only from this document, with the page they were found on.</string>
+    <string name="ask_examples">Try asking</string>
+    <string name="ask_example_security">Is any security given against the investment?</string>
+    <string name="ask_example_returns">What return or interest rate is promised?</string>
+    <string name="ask_example_exit">Can I withdraw early, and what does it cost?</string>
+    <string name="ask_example_risk">What are the main risks mentioned?</string>
+    <string name="ask_you">You</string>
+    <string name="ask_answer">Answer</string>
+    <string name="ask_type_hint">Type a question</string>
+    <string name="ask_send">Ask</string>
+    <string name="ask_speak">Tap to speak</string>
+    <string name="ask_stop_and_ask">Stop and ask</string>
+    <string name="ask_stop_voice">Stop voice</string>
+    <string name="ask_listening">Listening… tap again when you are done.</string>
+    <string name="ask_thinking">Reading the document…</string>
+    <string name="ask_loading">Reading the document…</string>
+    <string name="ask_mic_denied">Microphone access is off. You can still type a question, or allow it in Settings.</string>
+
+    <string name="ask_problem_no_key">Voice answers are not set up in this build. Add sarvam.apiKey to local.properties and rebuild.</string>
+    <string name="ask_problem_no_text">This PDF has no text to read — it is probably a scan or photo. Questions can only be answered from text.</string>
+    <string name="ask_problem_unreadable">This document could not be read. If it has a password, remove it first.</string>
+    <string name="ask_problem_offline">Could not reach Sarvam AI. Asking needs an internet connection.</string>
+    <string name="ask_problem_key">Sarvam AI refused the API key. Check the key and rebuild.</string>
+    <string name="ask_problem_busy">Sarvam AI is busy. Wait a moment and ask again.</string>
+    <string name="ask_problem_not_heard">Nothing was heard. Tap to speak and ask again.</string>
+    <string name="ask_problem_failed">That question could not be answered: %1$s</string>
+</resources>

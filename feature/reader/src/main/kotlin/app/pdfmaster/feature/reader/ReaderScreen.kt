@@ -85,6 +85,7 @@ internal fun ReaderScreen(
     onSubmitPassword: (String) -> Unit,
     onMenuAction: (ReaderMenuAction) -> Unit,
     onNoticeShown: () -> Unit,
+    canAsk: Boolean = false,
 ) {
     state.password?.let { prompt ->
         PasswordScreen(
@@ -216,7 +217,7 @@ internal fun ReaderScreen(
                         tint = DarkField.interactive,
                     )
                 }
-                ReaderMenu(unlocked = state.unlocked, onAction = onMenuAction)
+                ReaderMenu(unlocked = state.unlocked, canAsk = canAsk, onAction = onMenuAction)
             }
         }
 

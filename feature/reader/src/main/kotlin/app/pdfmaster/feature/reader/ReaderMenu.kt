@@ -28,14 +28,14 @@ import app.pdfmaster.core.design.blueprint
 import kotlinx.coroutines.delay
 
 /** What the reader's menu can do with the open document. */
-internal enum class ReaderMenuAction { EDIT, ORGANISE, SHARE, SAVE_AS, PROTECT, REMOVE_PASSWORD }
+internal enum class ReaderMenuAction { ASK, EDIT, ORGANISE, SHARE, SAVE_AS, PROTECT, REMOVE_PASSWORD }
 
 /**
  * The reader's secondary actions, behind the three dots in its top bar.
  * "Remove password" appears only when the document was opened with one.
  */
 @Composable
-internal fun ReaderMenu(unlocked: Boolean, onAction: (ReaderMenuAction) -> Unit) {
+internal fun ReaderMenu(unlocked: Boolean, canAsk: Boolean, onAction: (ReaderMenuAction) -> Unit) {
     var open by remember { mutableStateOf(false) }
     Box {
         Box(
@@ -60,6 +60,9 @@ internal fun ReaderMenu(unlocked: Boolean, onAction: (ReaderMenuAction) -> Unit)
             fun choose(action: ReaderMenuAction) {
                 open = false
                 onAction(action)
+            }
+            if (canAsk) {
+                MenuRow(stringResource(R.string.reader_ask), PmIcons.Search) { choose(ReaderMenuAction.ASK) }
             }
             MenuRow(stringResource(R.string.reader_edit), PmIcons.Pencil) { choose(ReaderMenuAction.EDIT) }
             // Organizing copies pages out of the file, so a locked one is unlocked first.
